@@ -1,128 +1,231 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Адмінка черги 3D-друку</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Адмінка · Черга 3D-друку</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <style>
-/* VOICE work tool for one owner: dense, calm, fast
-   IDEA the print shop's job board: tickets moving from inbox to plate to pickup shelf
-   PICTURE the ticket list itself, grouped by stage, with the action for the next step on each ticket
-   COLOUR graphite band, PEI gold strip, filament orange for "do this next", red for reject/overdue
-   TYPE Unbounded 600 for title and counts + Onest
-   LAYOUT top band with counts and intake switch; tabs; ticket list; settings at the end */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#17191c,#ecebe7);--mut:light-dark(#5c6168,#a3a7ad);--line:light-dark(#e2e0db,#2b2e33);--pan:light-dark(#f5f4f1,#1a1c1f);--acc:#ff5f1f;--gold:#c99a45;--ok:light-dark(#17784b,#5fd39a);--bad:light-dark(#c8102e,#ff6b78)}
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111214);
+  --bg-2:light-dark(#f6f7f9,#17181b);
+  --bg-3:light-dark(#eef0f3,#1f2024);
+  --ink:light-dark(#16181d,#ececef);
+  --ink-2:light-dark(#454b56,#b9bdc5);
+  --ink-3:light-dark(#646b77,#9097a2);
+  --line:light-dark(#e3e5e9,#2a2c31);
+  --line-2:light-dark(#cfd3d9,#3a3d44);
+  --accent:light-dark(#2f4fd8,#8fa3ff);
+  --accent-ink:light-dark(#ffffff,#0f1530);
+  --accent-soft:light-dark(#edf0fd,#1c2240);
+  --amber:light-dark(#8f5400,#f2b65a);--amber-soft:light-dark(#fff4dc,#2b2210);
+  --green:light-dark(#11704a,#5fd39a);--green-soft:light-dark(#e5f5ec,#12261c);
+  --red:light-dark(#b42318,#ff8a80);--red-soft:light-dark(#fdecea,#2d1615);
+  --wa:light-dark(#0b7a3a,#5fe08f);
+  --shadow:0 1px 2px light-dark(rgb(16 24 40/.05),rgb(0 0 0/.4)),0 8px 24px light-dark(rgb(16 24 40/.10),rgb(0 0 0/.45));
+  --r:8px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
+html{scrollbar-color:var(--line-2) transparent;-webkit-text-size-adjust:100%}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
-.in{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px)}
-h1,h2,.t{font-family:Unbounded,Onest,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;font-weight:600}
+body{background:var(--bg-2);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums;overflow-x:clip}
+::selection{background:var(--accent-soft);color:var(--ink)}
 button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,textarea{caret-color:var(--accent);accent-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+a{color:var(--accent);text-underline-offset:3px}
 [hidden]{display:none!important}
-.top{background:#17191c;color:#f3f1ec;border-bottom:6px solid var(--gold)}
-.hd{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;padding-block:clamp(20px,3vw,32px)}
-h1{font-size:clamp(26px,3.6vw,36px);margin:0}
-.sub{color:#a9adb3;margin:6px 0 0;font-size:14px}
-.sub a{color:#f3f1ec}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 22px;flex:1 1 380px;max-width:520px}
-.fg span{display:block;font-size:13px;color:#a9adb3}
-.fg b{display:block;font:600 24px/1.15 Unbounded,Onest,sans-serif;margin-top:2px}
-.fg.hot b{color:var(--acc)}
-.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
-.btn:disabled{opacity:.45;cursor:default}
-.p{background:var(--acc);border-color:var(--acc);color:#1d0b02}
-.k{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.d{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
-.arm{background:var(--bad);border-color:var(--bad);color:#fff}
-a.btn{display:inline-flex;align-items:center;text-decoration:none}
-.wa{border-color:#25d366;color:light-dark(#0b7a3a,#5fe08f)}
-input,textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:8px 11px;font-size:16px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sum{margin:0;font:inherit}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font-weight:550;font-size:13.5px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--bg-3)}
+.btn:disabled{opacity:.4;cursor:default;background:var(--bg)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--bg-3);color:var(--ink)}
+.btn.danger{color:var(--red);border-color:transparent;background:none}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.arm{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sq{width:36px;padding:0}
+.btn.wa{color:var(--wa);border-color:color-mix(in srgb,var(--wa) 40%,var(--line-2))}
+.btn.wa:hover{background:color-mix(in srgb,var(--wa) 10%,var(--bg))}
+input,textarea{width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);font-size:14px;transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:var(--ink-3)}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{resize:vertical}
-label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+label{display:grid;gap:5px;font-size:12.5px;font-weight:550;color:var(--ink-2)}
+.meta{color:var(--ink-3);font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-.auth{max-width:420px;margin:clamp(28px,8vw,80px) auto;padding:0 16px}
-.auth .box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px}
-.auth h1{font-size:26px}
-.auth p{margin:0;color:var(--mut);font-size:15px}
-.err{color:var(--bad);font-size:14px;margin:0}
+
+/* вхід */
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.auth form{width:min(380px,100%);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:28px;display:grid;gap:16px}
+.auth h1{margin:4px 0 0;font-size:20px;font-weight:650;letter-spacing:-.015em}
+.auth p{margin:-8px 0 0;color:var(--ink-3);font-size:14px}
+.auth input{min-height:40px;font-size:15px}
+.auth .btn{min-height:42px;font-size:15px}
+.mark{width:32px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.mark svg{width:18px;height:18px;stroke-width:2}
+.err{color:var(--red);font-size:13.5px;margin:0}
 .err:empty{display:none}
-</style>
+
+/* шапка */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1040px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;gap:14px}
+.brand{margin:0;display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;white-space:nowrap}
+.brand .mark{width:28px;height:28px;border-radius:7px}
+.brand .mark svg{width:16px;height:16px}
+.brand small{font-weight:500;color:var(--ink-3);font-size:13px}
+.bar .sp{flex:1}
+.switch{white-space:nowrap;display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:0 4px;border:0;background:none;font-size:13.5px;font-weight:550;color:var(--ink-2);cursor:pointer}
+.switch .tr{position:relative;width:34px;height:20px;border-radius:999px;background:var(--line-2);transition:background-color .2s}
+.switch .tr::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.25);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.switch[aria-checked=true] .tr{background:var(--green)}
+.switch[aria-checked=true] .tr::after{transform:translateX(14px)}
+
+/* панель інструментів */
+main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg-3);overflow-x:auto;scrollbar-width:none}
+.tabs button{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:550;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(16 24 40/.08),0 0 0 1px var(--line)}
+.tabs i{font-style:normal;font-size:12px;color:var(--ink-3);font-weight:600}
+.tabs i.hot{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--amber);color:#fff;display:inline-grid;place-items:center}
+.search{position:relative;flex:1 1 220px;max-width:300px;margin-left:auto}
+.search svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--ink-3)}
+.search input{padding-left:32px}
+.closed-note{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px}
+
+/* заявки */
+.list{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tk{padding:16px 18px;border-top:1px solid var(--line);display:grid;gap:12px}
+.tk:first-child{border-top:0}
+.tk-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.tk-id{font-size:13px;font-weight:600;color:var(--ink-3);padding-top:2px;min-width:30px}
+.tk h3{margin:0;font-size:15.5px;font-weight:600;line-height:1.4}
+.qx{color:var(--ink-3);font-weight:500}
+.tk .meta{margin:2px 0 0}
+.tk .meta a{color:var(--ink-2)}
+.late{color:var(--red);font-weight:600}
+.badge{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--bg-3);color:var(--ink-2)}
+.b-review{background:var(--amber-soft);color:var(--amber)}
+.b-print{background:var(--accent-soft);color:var(--accent)}
+.b-ready{background:var(--green-soft);color:var(--green)}
+.b-no{background:var(--red-soft);color:var(--red)}
+.det{display:grid;gap:6px;margin-left:42px;font-size:14px}
+.det .lnk{display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}
+.det .lnk svg{color:var(--ink-3)}
+.det .nt{white-space:pre-wrap;padding:9px 12px;border-radius:8px;background:var(--bg-2);color:var(--ink)}
+.pubf{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:10px;align-items:end}
+.rp{padding:9px 12px;border-radius:8px;background:var(--accent-soft);color:var(--ink)}
+.rp span{display:block;font-size:12px;font-weight:600;color:var(--accent)}
+.tk .meta .eta{color:var(--ink-2);font-weight:600}
+.acts{margin-left:42px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.a-main,.a-more{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.a-more{margin-left:auto}
+.panel-in{margin-left:42px;display:grid;gap:12px;padding:14px 0 2px;border-top:1px solid var(--line)}
+.panel-in .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.panel-in .acts{margin-left:0}
+.empty{padding:48px 18px;text-align:center;color:var(--ink-3);font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:15px;font-weight:600;margin-bottom:4px}
+
+/* налаштування */
+.setx{margin-top:28px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.setx summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;font-weight:600;font-size:15px}
+.setx summary::-webkit-details-marker{display:none}
+.setx summary svg.chev{margin-left:auto;color:var(--ink-3);transition:rotate .2s}
+.setx[open] summary svg.chev{rotate:180deg}
+.set-b{display:grid;gap:22px;padding:4px 18px 20px;border-top:1px solid var(--line)}
+.set-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:end;padding-top:16px}
+.set-row h3{grid-column:1/-1;margin:0;font-size:14px;font-weight:600}
+.set-row .help{grid-column:1/-1;margin:-6px 0 0;font-size:13px;color:var(--ink-3)}
+
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;transform:translateY(calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 16px;max-width:calc(100vw - 24px);font-size:14px;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.16,1,.3,1);z-index:9}
+#toast.on{transform:translateY(0);visibility:visible}
+
+@media(max-width:420px){.brand .bt{display:none}}
+@media(max-width:700px){
+  .bar-in{padding:0 12px;gap:8px}
+  .brand small,.bar .upd{display:none}
+  .a-main,.a-more{width:100%}
+  .a-more{margin-left:0;display:grid;grid-template-columns:1fr 1fr}
+  .a-more .btn{border-color:var(--line-2)}
+  .a-more .btn.danger{border-color:color-mix(in srgb,var(--red) 35%,var(--line-2))}
+  .a-more .btn:last-child:nth-child(odd){grid-column:1/-1}
+  .switch .lbl{font-size:13px}
+  main{padding:12px 12px 48px}
+  .search{max-width:none;margin-left:0;flex-basis:100%}
+  .tabs{width:100%}
+  .tk{padding:14px}
+  .tk-top{grid-template-columns:minmax(0,1fr) auto}
+  .tk-id{grid-column:1/-1;padding:0}
+  .det,.acts,.panel-in{margin-left:0}
+  .tabs button{padding:0 9px;gap:5px}
+  .pubf{grid-template-columns:minmax(0,1fr)}
+}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5 6 15.6A8 8 0 1 1 9 18.6l-4.5.9Z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+</svg>
+
 <section class="auth" id="login" hidden>
-<form class="box" id="lf" novalidate>
-<h1 id="lt">Вхід в адмінку</h1>
-<p id="lp">Черга 3D-друку. Пароль знаєш лише ти.</p>
-<label id="kl" hidden>Ключ налаштування<input id="key" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></label>
-<label>Пароль<input id="pw" type="password" autocomplete="current-password"></label>
-<label id="pl2" hidden>Пароль ще раз<input id="pw2" type="password" autocomplete="new-password"></label>
-<p class="err" id="le" role="alert"></p>
-<button class="btn p" id="lb" type="submit">Увійти</button>
+<form id="lf" novalidate>
+  <span class="mark"><svg class="i"><use href="#i-cube"/></svg></span>
+  <h1 id="lt">Вхід в адмінку</h1>
+  <p id="lp">Черга 3D-друку. Пароль знаєш лише ти.</p>
+  <label id="kl" hidden>Ключ налаштування<input id="key" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></label>
+  <label>Пароль<input id="pw" type="password" autocomplete="current-password"></label>
+  <label id="pl2" hidden>Пароль ще раз<input id="pw2" type="password" autocomplete="new-password"></label>
+  <p class="err" id="le" role="alert"></p>
+  <button class="btn pri" id="lb" type="submit">Увійти</button>
 </form>
 </section>
 
 <div id="app" hidden>
-<header class="top"><div class="in hd">
-<div><h1>Адмінка черги</h1><p class="sub"><a href="./">Сторінка для колег</a> · <span id="upd"></span></p></div>
-<div class="figs" id="figs"></div>
+<header class="bar"><div class="bar-in">
+  <h1 class="brand"><span class="mark"><svg class="i"><use href="#i-cube"/></svg></span><span class="bt">Черга 3D-друку</span> <small>адмінка</small></h1>
+  <span class="sp"></span>
+  <span class="meta upd" id="upd"></span>
+  <span id="intake"></span>
+  <a class="btn ghost" href="./" title="Сторінка для колег"><svg class="i"><use href="#i-ext"/></svg><span class="upd">Сторінка для колег</span></a>
 </div></header>
-<style>
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:18px 6px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.tabs button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:500;cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs i{font-style:normal;opacity:.7;margin-left:4px}
-#s{flex:1 1 200px;max-width:300px;margin-left:auto}
-.sw{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-size:15px;margin-top:8px}
-.sw.off{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg))}
-.sw b{font-weight:600}
-.sw .btn{margin-left:auto}
-.tk{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;display:grid;gap:10px}
-.tk.new{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));box-shadow:inset 4px 0 0 var(--acc)}
-.tk.pr{box-shadow:inset 4px 0 0 var(--acc)}
-.th{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
-.th h3{margin:0;font-size:18px;font-weight:600;line-height:1.3;flex:1 1 240px}
-.n{font:600 15px Unbounded,Onest,sans-serif;color:var(--mut)}
-.qx{color:var(--mut);font-weight:500}
-.chip{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--pan);white-space:nowrap}
-.c-Нова{background:var(--acc);border-color:var(--acc);color:#1d0b02}
-.c-В{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.c-Друкується{border-color:var(--acc);color:var(--acc)}
-.c-Готово{border-color:var(--ok);color:var(--ok)}
-.c-Відхилено{border-color:var(--bad);color:var(--bad)}
-.meta{margin:0;color:var(--mut);font-size:14px}
-.late{color:var(--bad);font-weight:600}
-.det{display:grid;gap:4px;font-size:15px}
-.det a{overflow-wrap:anywhere}
-.det .nt{white-space:pre-wrap;background:var(--pan);border-radius:8px;padding:8px 10px}
-.pubf{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) auto;gap:10px;align-items:end}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
-.acts .sp{flex:1}
-.rj,.ed{display:grid;gap:10px;padding:12px;border-radius:10px;background:var(--pan)}
-.ed .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
-.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center;margin-top:12px}
-.setx{margin:36px 0 60px;border-top:1px solid var(--line);padding-top:10px}
-.setx summary{cursor:pointer;font:600 18px Unbounded,Onest,sans-serif;min-height:48px;display:flex;align-items:center}
-.setx .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;align-items:end;margin-top:8px}
-#toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;max-width:calc(100vw - 24px);font-size:15px;transition:transform .25s;z-index:9}
-#toast.on{transform:translate(-50%,0)}
-@media(max-width:640px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.pubf{grid-template-columns:minmax(0,1fr)}#s{max-width:none;margin-left:0}}
-</style>
-<main class="in">
-<div id="intake"></div>
-<div class="bar"><div class="tabs" id="tabs" role="group" aria-label="Фільтр заявок"></div><input id="s" type="search" placeholder="Пошук: ім'я, деталь, №" aria-label="Пошук"></div>
-<div id="list"><p class="meta">Завантажую…</p></div>
-<details class="setx"><summary>Налаштування</summary>
-<div class="g">
-<label>Оголошення на сторінці для колег<input id="notice" maxlength="300" placeholder="напр. принтер у ремонті до понеділка"></label>
-<button class="btn" id="saveNotice" type="button">Зберегти оголошення</button>
-</div>
-<div class="g" style="margin-top:22px">
-<label>Поточний пароль<input id="op" type="password" autocomplete="current-password"></label>
-<label>Новий пароль<input id="np" type="password" autocomplete="new-password"></label>
-<button class="btn" id="chpw" type="button">Змінити пароль</button>
-</div>
-<p class="meta" style="margin-top:22px"><button class="btn" id="out" type="button">Вийти</button> Зміна пароля виходить з адмінки на всіх інших пристроях.</p>
-</details>
+<main>
+  <div id="closedNote"></div>
+  <div class="tools">
+    <div class="tabs" id="tabs" role="group" aria-label="Фільтр заявок"></div>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="s" type="search" placeholder="Пошук: ім'я, деталь, №, телефон" aria-label="Пошук"></div>
+  </div>
+  <h2 class="vh">Заявки</h2>
+  <div class="list" id="list"><p class="empty">Завантажую…</p></div>
+
+  <details class="setx"><summary><h2 class="sum">Налаштування</h2><svg class="i chev"><use href="#i-chev"/></svg></summary>
+  <div class="set-b">
+    <div class="set-row">
+      <h3>Оголошення для колег</h3>
+      <p class="help">Показується над чергою. Коли прийом закрито, з'являється замість форми.</p>
+      <label>Текст<input id="notice" maxlength="300" placeholder="напр. принтер у ремонті до понеділка"></label>
+      <button class="btn" id="saveNotice" type="button">Зберегти оголошення</button>
+    </div>
+    <div class="set-row">
+      <h3>Пароль</h3>
+      <p class="help">Після зміни пароля всі інші пристрої вийдуть з адмінки.</p>
+      <label>Поточний пароль<input id="op" type="password" autocomplete="current-password"></label>
+      <label>Новий пароль<input id="np" type="password" autocomplete="new-password" placeholder="щонайменше 8 символів"></label>
+      <button class="btn" id="chpw" type="button">Змінити пароль</button>
+    </div>
+    <div><button class="btn ghost" id="out" type="button"><svg class="i"><use href="#i-out"/></svg>Вийти з адмінки</button></div>
+  </div>
+  </details>
 </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -130,6 +233,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const API = 'https://script.google.com/macros/s/AKfycbzCwJS3dDuCb20HoOeLrvznxOFua8zv6PMqlUFDDQFQoE82m1WwPWs4XzkehNoK3abi/exec';
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -137,6 +241,7 @@ const store = {
 };
 let token = store.get('pq-admin', ''), data = null, tab = 'mod', query = '', setupMode = false, tt = 0;
 const TABS = [['mod', 'Модерація', ['Нова']], ['queue', 'Черга', ['Друкується', 'В черзі']], ['ready', 'Готово', ['Готово']], ['arch', 'Архів', ['Видано', 'Відхилено']], ['all', 'Усі', null]];
+const BADGE = {'Нова': ['b-review', 'На розгляді'], 'В черзі': ['', 'У черзі'], 'Друкується': ['b-print', 'Друкується'], 'Готово': ['b-ready', 'Готово'], 'Видано': ['', 'Видано'], 'Відхилено': ['b-no', 'Відхилено']};
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3500); }
 
@@ -198,59 +303,60 @@ function waText(x, list) {
   if (x.status !== 'Видано' && x.status !== 'Відхилено') t += '\nЧерга: ' + PAGE;
   return t;
 }
-const waLink = (x, list) => `<a class="btn wa" href="https://wa.me/${x.phone.replace(/\D/g, '')}?text=${encodeURIComponent(waText(x, list))}" target="_blank" rel="noopener">Статус у WhatsApp</a>`;
-const B = (a, t, cls, id) => `<button class="btn ${cls || ''}" type="button" data-a="${a}" data-id="${id}">${t}</button>`;
+const waLink = (x, list) => `<a class="btn wa" href="https://wa.me/${x.phone.replace(/\D/g, '')}?text=${encodeURIComponent(waText(x, list))}" target="_blank" rel="noopener">${ic('chat')}Статус у WhatsApp</a>`;
+const B = (a, t, cls, id, extra) => `<button class="btn ${cls || ''}" type="button" data-a="${a}" data-id="${id}"${extra || ''}>${t}</button>`;
 
+const pubEta = x => x.status === 'В черзі' || x.status === 'Друкується';
 function ticket(x, i, list) {
   const active = ['Нова', 'В черзі', 'Друкується'].includes(x.status);
   const late = active && x.dueIso && x.dueIso < today();
   const qpos = x.status === 'В черзі' ? list.filter(y => y.status === 'В черзі') : [];
   const qi = qpos.indexOf(x);
-  const meta = [esc(x.name), x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '', 'подано ' + esc(x.at), x.due ? `<span class="${late ? 'late' : ''}">потрібно до ${esc(x.due)}${late ? ', прострочено' : ''}</span>` : '', x.color ? esc(x.color) : ''].filter(Boolean).join(' · ');
+  const meta = [esc(x.name), x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '', 'подано ' + esc(x.at), x.due ? `<span class="${late ? 'late' : ''}">потрібно до ${esc(x.due)}${late ? ', прострочено' : ''}</span>` : '', x.eta && pubEta(x) ? `<b class="eta">готово ~${esc(x.eta)}</b>` : '', x.color ? esc(x.color) : ''].filter(Boolean).join(' · ');
   const link = /^https:\/\//.test(x.link) ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)}</a>` : (x.link ? esc(x.link) : '');
-  let acts = '';
-  if (x.status === 'Нова') acts = B('accept', 'Прийняти в чергу', 'p', x.id) + B('rejectAsk', 'Відхилити', 'd', x.id) + '<span class="sp"></span>' + B('del', 'Видалити як спам', 'd', x.id);
-  else if (x.status === 'В черзі') acts = B('st:Друкується', 'Почати друк', 'p', x.id) + B('up', '↑', '', x.id).replace('>↑', (qi <= 0 ? ' disabled' : '') + ' aria-label="Вище">↑') + B('down', '↓', '', x.id).replace('>↓', (qi === qpos.length - 1 ? ' disabled' : '') + ' aria-label="Нижче">↓') + B('rejectAsk', 'Відхилити', 'd', x.id);
-  else if (x.status === 'Друкується') acts = B('st:Готово', 'Готово', 'p', x.id) + B('st:В черзі', 'Повернути в чергу', '', x.id);
-  else if (x.status === 'Готово') acts = B('st:Видано', 'Видано', 'k', x.id) + B('st:Друкується', 'Ще друкується', '', x.id);
-  else acts = B('st:В черзі', 'Повернути в чергу', '', x.id) + '<span class="sp"></span>' + B('del', 'Видалити', 'd', x.id);
-  if (x.phone) acts += waLink(x, list);
-  acts += B('edit', 'Змінити', '', x.id);
-  return `<article class="tk ${x.status === 'Нова' ? 'new' : x.status === 'Друкується' ? 'pr' : ''}" id="t${x.id}">`
-    + `<div class="th"><span class="n">№${x.id}</span><h3>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}</h3><span class="chip c-${esc(x.status.split(' ')[0])}">${esc(x.status === 'Нова' ? 'На модерації' : x.status)}${qi >= 0 ? ' · ' + (qi + 1) + '-а' : ''}</span></div>`
-    + `<p class="meta">${meta}</p>`
-    + ((link || x.note) ? `<div class="det">${link ? `<div>Модель: ${link}</div>` : ''}${x.note ? `<div class="nt">${esc(x.note)}</div>` : ''}</div>` : '')
-    + (x.status !== 'Нова' ? `<div class="pubf"><label>Готово орієнтовно<input type="date" data-f="eta" value="${esc(x.etaIso)}"></label><label>Відповідь, бачить колега<input data-f="reply" maxlength="500" value="${esc(x.reply)}" placeholder="напр. забирай у мене на столі"></label>${B('savePub', 'Зберегти', '', x.id)}</div>` : '')
+  let main = '', side = '';
+  if (x.status === 'Нова') { main = B('accept', 'Прийняти в чергу', 'pri', x.id) + B('rejectAsk', 'Відхилити', '', x.id); side = B('del', 'Видалити як спам', 'danger', x.id); }
+  else if (x.status === 'В черзі') main = B('st:Друкується', 'Почати друк', 'pri', x.id) + B('up', ic('up'), 'sq', x.id, (qi <= 0 ? ' disabled' : '') + ' aria-label="Вище в черзі"') + B('down', ic('down'), 'sq', x.id, (qi === qpos.length - 1 ? ' disabled' : '') + ' aria-label="Нижче в черзі"') + B('rejectAsk', 'Відхилити', '', x.id);
+  else if (x.status === 'Друкується') main = B('st:Готово', 'Готово', 'pri', x.id) + B('st:В черзі', 'Повернути в чергу', '', x.id);
+  else if (x.status === 'Готово') main = B('st:Видано', 'Видано', 'pri', x.id) + B('st:Друкується', 'Ще друкується', '', x.id);
+  else { main = B('st:В черзі', 'Повернути в чергу', '', x.id); side = B('del', 'Видалити', 'danger', x.id); }
+  const pub = x.status !== 'Нова' && x.status !== 'Відхилено' && x.status !== 'Видано';
+  const acts = `<div class="a-main">${main}</div><div class="a-more">` + (x.phone ? waLink(x, list) : '') + (pub ? B('pubAsk', 'Термін і відповідь', 'ghost', x.id) : '') + B('edit', 'Змінити', 'ghost', x.id) + side + '</div>';
+  const b = BADGE[x.status] || ['', x.status];
+  return `<article class="tk" id="t${x.id}">`
+    + `<div class="tk-top"><span class="tk-id">№${x.id}</span><div><h3>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}</h3><p class="meta">${meta}</p></div><span class="badge ${b[0]}">${esc(b[1])}${qi >= 0 ? ' · ' + (qi + 1) + '-а' : ''}</span></div>`
+    + ((link || x.note) ? `<div class="det">${link ? `<div class="lnk">${ic('link')}${link}</div>` : ''}${x.note ? `<div class="nt">${esc(x.note)}</div>` : ''}</div>` : '')
+    + (x.reply ? `<div class="det"><div class="rp"><span>Відповідь колезі</span>${esc(x.reply)}</div></div>` : '')
     + `<div class="acts">${acts}</div>`
-    + `<div class="rj" hidden><label>Причина відмови, її побачить колега<input data-f="why" maxlength="500" placeholder="напр. модель завелика для принтера"></label><div class="acts">${B('reject', 'Відхилити заявку', 'arm', x.id)}${B('cancel', 'Скасувати', '', x.id)}</div></div>`
-    + `<div class="ed" hidden><div class="g">`
+    + (pub ? `<div class="panel-in pb" hidden><div class="pubf"><label>Готово орієнтовно<input type="date" data-f="eta" value="${esc(x.etaIso)}"></label><label>Відповідь, яку бачить колега<input data-f="reply" maxlength="500" value="${esc(x.reply)}" placeholder="напр. забирай у мене на столі"></label></div><div class="acts">${B('savePub', 'Зберегти', 'pri', x.id)}${B('cancel', 'Скасувати', 'ghost', x.id)}</div></div>` : '')
+    + `<div class="panel-in rj" hidden><label>Причина відмови, її побачить колега<input data-f="why" maxlength="500" placeholder="напр. модель завелика для принтера"></label><div class="acts">${B('reject', 'Відхилити заявку', 'arm', x.id)}${B('cancel', 'Скасувати', 'ghost', x.id)}</div></div>`
+    + `<div class="panel-in ed" hidden><div class="g">`
     + `<label>Що друкувати<input data-e="what" maxlength="150" value="${esc(x.what)}"></label><label>Ім'я<input data-e="name" maxlength="60" value="${esc(x.name)}"></label><label>Телефон для WhatsApp<input data-e="phone" type="tel" maxlength="20" value="${esc(x.phone)}"></label>`
     + `<label>Кількість<input data-e="qty" type="number" min="1" max="999" value="${x.qty}"></label><label>Колір і пластик<input data-e="color" maxlength="80" value="${esc(x.color)}"></label>`
     + `<label>Потрібно до<input data-e="due" type="date" value="${esc(x.dueIso)}"></label><label>Посилання на модель<input data-e="link" maxlength="500" value="${esc(x.link)}"></label></div>`
     + `<label>Коментар<textarea data-e="note" rows="3" maxlength="800">${esc(x.note)}</textarea></label>`
-    + `<div class="acts">${B('saveEdit', 'Зберегти зміни', 'p', x.id)}${B('cancel', 'Скасувати', '', x.id)}</div></div>`
+    + `<div class="acts">${B('saveEdit', 'Зберегти зміни', 'pri', x.id)}${B('cancel', 'Скасувати', 'ghost', x.id)}</div></div>`
     + `</article>`;
 }
 
 function render() {
   if (!data) return;
   const all = data.items, cnt = s => all.filter(x => s.includes(x.status)).length;
-  $('#figs').innerHTML = [['На модерації', cnt(['Нова']), 1], ['Друкується', cnt(['Друкується'])], ['У черзі', cnt(['В черзі'])], ['Готово', cnt(['Готово'])]]
-    .map(([l, n, hot]) => `<div class="fg${hot && n ? ' hot' : ''}"><span>${l}</span><b>${n}</b></div>`).join('');
-  $('#upd').textContent = 'оновлено о ' + data.time;
-  $('#intake').innerHTML = `<div class="sw ${data.open ? '' : 'off'}"><span>Прийом заявок: <b>${data.open ? 'відкрито' : 'закрито'}</b></span><button class="btn" type="button" data-a="toggleOpen" data-id="0">${data.open ? 'Закрити прийом' : 'Відкрити прийом'}</button></div>`;
-  $('#tabs').innerHTML = TABS.map(([k, l, s]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}<i>${s ? cnt(s) : all.length}</i></button>`).join('');
+  $('#upd').textContent = 'Оновлено о ' + data.time;
+  $('#intake').innerHTML = `<button class="switch" type="button" role="switch" aria-checked="${data.open}" data-a="toggleOpen" data-id="0"><span class="tr"></span><span class="lbl">Приймаю заявки</span></button>`;
+  $('#closedNote').innerHTML = data.open ? '' : '<p class="closed-note">Прийом заявок закрито: колеги бачать чергу, але не можуть подати нову заявку.</p>';
+  $('#tabs').innerHTML = TABS.map(([k, l, s]) => { const n = s ? cnt(s) : all.length; return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}<i class="${k === 'mod' && n ? 'hot' : ''}">${n}</i></button>`; }).join('');
   if (document.activeElement !== $('#notice')) $('#notice').value = data.notice || '';
   const st = TABS.find(t => t[0] === tab)[2];
   const q = query.toLowerCase();
   const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note + ' ' + x.phone).toLowerCase().includes(q)));
-  const empty = { mod: 'Нових заявок немає. Усе перевірено.', queue: 'Черга порожня.', ready: 'Нічого не чекає видачі.', arch: 'Архів порожній.', all: 'Заявок ще немає.' }[tab];
-  $('#list').innerHTML = list.length ? list.map((x, i) => ticket(x, i, all)).join('') : `<div class="empty">${q ? 'Нічого не знайдено.' : empty}</div>`;
+  const empty = { mod: ['Нових заявок немає', 'Усе перевірено. Нові заявки з’являться тут.'], queue: ['Черга порожня', 'Прийняті заявки стануть сюди.'], ready: ['Нічого не чекає видачі', 'Готові деталі з’являться тут.'], arch: ['Архів порожній', 'Тут будуть видані й відхилені заявки.'], all: ['Заявок ще немає', 'Поділись посиланням на сторінку з колегами.'] }[tab];
+  $('#list').innerHTML = list.length ? list.map((x, i) => ticket(x, i, all)).join('') : `<div class="empty"><b>${q ? 'Нічого не знайдено' : empty[0]}</b>${q ? 'Спробуй інше слово або номер.' : empty[1]}</div>`;
 }
 
 async function load() {
   try { data = await api('list'); render(); }
-  catch (e) { if (token) { $('#list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+  catch (e) { if (token) { $('#list').innerHTML = `<div class="empty"><b>Не вдалося завантажити</b>${esc(e.message)}</div>`; } }
 }
 
 async function act(promise, msg) {
@@ -268,15 +374,17 @@ document.addEventListener('click', e => {
   const a = b.dataset.a, id = Number(b.dataset.id), card = document.getElementById('t' + id);
   if (a.startsWith('st:')) return act(api('update', { id, f: { status: a.slice(3) } }), `№${id}: ${a.slice(3)}`);
   if (a === 'accept') return act(api('update', { id, f: { status: 'В черзі' } }), `№${id} прийнято в чергу`);
-  if (a === 'rejectAsk') { card.querySelector('.ed').hidden = true; card.querySelector('.rj').hidden = false; card.querySelector('[data-f=why]').focus(); return; }
+  const panels = keep => card.querySelectorAll('.rj,.ed,.pb').forEach(el => { if (!el.classList.contains(keep)) el.hidden = true; });
+  if (a === 'pubAsk') { panels('pb'); const pb = card.querySelector('.pb'); pb.hidden = !pb.hidden; if (!pb.hidden) pb.querySelector('input').focus(); return; }
+  if (a === 'rejectAsk') { panels('rj'); card.querySelector('.rj').hidden = false; card.querySelector('[data-f=why]').focus(); return; }
   if (a === 'reject') return act(api('update', { id, f: { status: 'Відхилено', reply: card.querySelector('[data-f=why]').value } }), `№${id} відхилено`);
-  if (a === 'cancel') { card.querySelector('.rj').hidden = card.querySelector('.ed').hidden = true; return; }
-  if (a === 'edit') { card.querySelector('.rj').hidden = true; const ed = card.querySelector('.ed'); ed.hidden = !ed.hidden; return; }
+  if (a === 'cancel') { panels(''); return; }
+  if (a === 'edit') { panels('ed'); const ed = card.querySelector('.ed'); ed.hidden = !ed.hidden; if (!ed.hidden) ed.querySelector('input').focus(); return; }
   if (a === 'up' || a === 'down') return act(api('move', { id, dir: a === 'up' ? -1 : 1 }));
   if (a === 'savePub') return act(api('update', { id, f: { eta: card.querySelector('[data-f=eta]').value, reply: card.querySelector('[data-f=reply]').value } }), `№${id}: збережено`);
   if (a === 'saveEdit') { const f = {}; card.querySelectorAll('[data-e]').forEach(el => f[el.dataset.e] = el.value); return act(api('update', { id, f }), `№${id}: зміни збережено`); }
   if (a === 'del') {
-    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = 'Точно видалити?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('arm'); b.textContent = 'Видалити'; } }, 4000); return; }
+    if (!b.classList.contains('arm')) { const was = b.textContent; b.classList.add('arm'); b.textContent = 'Точно видалити?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('arm'); b.textContent = was; } }, 4000); return; }
     return act(api('delete', { id }), `№${id} видалено`);
   }
   if (a === 'toggleOpen') return act(api('settings', { open: !data.open }), data.open ? 'Прийом заявок закрито' : 'Прийом заявок відкрито');
@@ -293,7 +401,7 @@ $('#out').addEventListener('click', async () => { try { await api('logout'); } c
 // Оновлювати список, поки нічого не редагуєш.
 setInterval(() => {
   if (!token || document.hidden) return;
-  const busy = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) || [...document.querySelectorAll('.rj,.ed')].some(x => !x.hidden);
+  const busy = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) || [...document.querySelectorAll('.rj,.ed,.pb')].some(x => !x.hidden);
   if (!busy) load();
 }, 60000);
 
