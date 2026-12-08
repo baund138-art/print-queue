@@ -39,6 +39,7 @@ textarea{resize:vertical}
 .err:empty,.ok:empty{display:none}
 .ok{margin:0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);font-size:15px}
 .note{font-size:14px;color:var(--mut);margin:12px 0 0}
+.hint{font-size:13px;color:var(--mut);margin:-6px 0 0;line-height:1.4}
 .lh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
 .lh h2{margin:0}
 .lh .note{margin:0}
@@ -82,6 +83,8 @@ fieldset:disabled{opacity:.5}
 <p class="closed" id="closed" role="status"></p>
 <form id="f" novalidate><fieldset id="fs">
 <label>Твоє ім'я *<input id="name" maxlength="60" autocomplete="name"></label>
+<label>Телефон для WhatsApp<input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+380 50 123 45 67" aria-describedby="ph"></label>
+<p class="hint" id="ph">Залиш номер, щоб отримувати статус заявки у WhatsApp: коли її приймуть у чергу, почнуть друкувати і коли можна забирати.</p>
 <label>Що надрукувати *<input id="what" maxlength="150" placeholder="напр. кронштейн для монітора"></label>
 <label>Посилання на модель<input id="link" maxlength="500" placeholder="Google Drive, Printables, Thingiverse"></label>
 <div class="row"><label>Кількість, шт<input id="qty" type="number" min="1" max="999" value="1" inputmode="numeric"></label><label>Потрібно до<input id="due" type="date"></label></div>
@@ -91,7 +94,7 @@ fieldset:disabled{opacity:.5}
 <button class="btn" id="go" type="submit">Надіслати заявку</button>
 <p class="ok" id="ok" role="status"></p>
 </fieldset></form>
-<p class="note">Немає готової моделі? Опиши в коментарі, що потрібно, і вкажи розміри. Посилання й коментар бачить лише той, хто друкує.</p>
+<p class="note">Немає готової моделі? Опиши в коментарі, що потрібно, і вкажи розміри. Телефон, посилання й коментар бачить лише той, хто друкує.</p>
 </section>
 <section aria-labelledby="qh">
 <div id="mineBox"></div>
@@ -168,15 +171,17 @@ async function load() {
 $('#f').addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
-  const d = { action: 'submit', name: $('#name').value.trim(), what: $('#what').value.trim(), link: $('#link').value.trim(), qty: $('#qty').value, due: $('#due').value, color: $('#color').value.trim(), note: $('#note').value.trim() };
+  const d = { action: 'submit', name: $('#name').value.trim(), phone: $('#phone').value.trim(), what: $('#what').value.trim(), link: $('#link').value.trim(), qty: $('#qty').value, due: $('#due').value, color: $('#color').value.trim(), note: $('#note').value.trim() };
   $('#ok').textContent = '';
   if (!d.name) { $('#err').textContent = 'Напиши своє ім’я.'; return $('#name').focus(); }
   if (!d.what) { $('#err').textContent = 'Напиши, що треба надрукувати.'; return $('#what').focus(); }
+  const digits = d.phone.replace(/\D/g, '');
+  if (d.phone && (digits.length < 10 || digits.length > 15)) { $('#err').textContent = 'Перевір номер телефону, напр. +380 50 123 45 67.'; return $('#phone').focus(); }
   $('#err').textContent = '';
   busy = true; $('#go').disabled = true; $('#go').textContent = 'Надсилаю…';
   try {
     const res = await post(d);
-    mine.push(res.id + ':' + res.key); mine = mine.slice(-30); store.set('pq-mine2', mine); store.set('pq-name', d.name);
+    mine.push(res.id + ':' + res.key); mine = mine.slice(-30); store.set('pq-mine2', mine); store.set('pq-name', d.name); store.set('pq-phone', d.phone);
     flash = res.id;
     $('#ok').textContent = `Заявку №${res.id} надіслано. Вона з’явиться в черзі після перевірки, а поки що видна тобі в блоці «Мої заявки».`;
     for (const k of ['what', 'link', 'color', 'note', 'due']) $('#' + k).value = '';
@@ -194,6 +199,7 @@ document.addEventListener('click', e => {
   if (h) { mine = mine.filter(s => s.split(':')[0] !== h); store.set('pq-mine2', mine); load(); }
 });
 $('#name').value = store.get('pq-name', '');
+$('#phone').value = store.get('pq-phone', '');
 load();
 setInterval(() => { if (!document.hidden) load(); }, 60000);
 }

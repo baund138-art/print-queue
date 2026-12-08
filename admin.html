@@ -33,6 +33,8 @@ h1{font-size:clamp(26px,3.6vw,36px);margin:0}
 .k{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .d{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
 .arm{background:var(--bad);border-color:var(--bad);color:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.wa{border-color:#25d366;color:light-dark(#0b7a3a,#5fe08f)}
 input,textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:8px 11px;font-size:16px}
 textarea{resize:vertical}
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
@@ -177,6 +179,26 @@ $('#lf').addEventListener('submit', async e => {
 });
 
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const PAGE = 'https://baund138-art.github.io/print-queue/';
+// Текст повідомлення колезі про поточний статус заявки.
+function waText(x, list) {
+  const job = `заявка №${x.id} «${x.what}»`;
+  const q = list.filter(y => y.status === 'В черзі');
+  const lines = {
+    'Нова': `${job} отримана, скоро перегляну.`,
+    'В черзі': `${job} прийнята в чергу на 3D-друк, вона ${q.indexOf(x) + 1}-а в черзі.`,
+    'Друкується': `${job} зараз друкується.`,
+    'Готово': `${job} готова, можна забирати.`,
+    'Видано': `${job} видана. Дякую!`,
+    'Відхилено': `${job}: на жаль, надрукувати не вийде.`
+  };
+  let t = `Привіт, ${x.name}! ` + (lines[x.status] || `${job}: ${x.status}.`).replace(/^з/, 'З');
+  if (x.eta && (x.status === 'В черзі' || x.status === 'Друкується')) t += ` Орієнтовно буде готово ${x.eta}.`;
+  if (x.reply) t += '\n' + (x.status === 'Відхилено' ? 'Причина: ' : '') + x.reply;
+  if (x.status !== 'Видано' && x.status !== 'Відхилено') t += '\nЧерга: ' + PAGE;
+  return t;
+}
+const waLink = (x, list) => `<a class="btn wa" href="https://wa.me/${x.phone.replace(/\D/g, '')}?text=${encodeURIComponent(waText(x, list))}" target="_blank" rel="noopener">Статус у WhatsApp</a>`;
 const B = (a, t, cls, id) => `<button class="btn ${cls || ''}" type="button" data-a="${a}" data-id="${id}">${t}</button>`;
 
 function ticket(x, i, list) {
@@ -184,7 +206,7 @@ function ticket(x, i, list) {
   const late = active && x.dueIso && x.dueIso < today();
   const qpos = x.status === 'В черзі' ? list.filter(y => y.status === 'В черзі') : [];
   const qi = qpos.indexOf(x);
-  const meta = [esc(x.name), 'подано ' + esc(x.at), x.due ? `<span class="${late ? 'late' : ''}">потрібно до ${esc(x.due)}${late ? ', прострочено' : ''}</span>` : '', x.color ? esc(x.color) : ''].filter(Boolean).join(' · ');
+  const meta = [esc(x.name), x.phone ? `<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : '', 'подано ' + esc(x.at), x.due ? `<span class="${late ? 'late' : ''}">потрібно до ${esc(x.due)}${late ? ', прострочено' : ''}</span>` : '', x.color ? esc(x.color) : ''].filter(Boolean).join(' · ');
   const link = /^https:\/\//.test(x.link) ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link)}</a>` : (x.link ? esc(x.link) : '');
   let acts = '';
   if (x.status === 'Нова') acts = B('accept', 'Прийняти в чергу', 'p', x.id) + B('rejectAsk', 'Відхилити', 'd', x.id) + '<span class="sp"></span>' + B('del', 'Видалити як спам', 'd', x.id);
@@ -192,6 +214,7 @@ function ticket(x, i, list) {
   else if (x.status === 'Друкується') acts = B('st:Готово', 'Готово', 'p', x.id) + B('st:В черзі', 'Повернути в чергу', '', x.id);
   else if (x.status === 'Готово') acts = B('st:Видано', 'Видано', 'k', x.id) + B('st:Друкується', 'Ще друкується', '', x.id);
   else acts = B('st:В черзі', 'Повернути в чергу', '', x.id) + '<span class="sp"></span>' + B('del', 'Видалити', 'd', x.id);
+  if (x.phone) acts += waLink(x, list);
   acts += B('edit', 'Змінити', '', x.id);
   return `<article class="tk ${x.status === 'Нова' ? 'new' : x.status === 'Друкується' ? 'pr' : ''}" id="t${x.id}">`
     + `<div class="th"><span class="n">№${x.id}</span><h3>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}</h3><span class="chip c-${esc(x.status.split(' ')[0])}">${esc(x.status === 'Нова' ? 'На модерації' : x.status)}${qi >= 0 ? ' · ' + (qi + 1) + '-а' : ''}</span></div>`
@@ -201,7 +224,7 @@ function ticket(x, i, list) {
     + `<div class="acts">${acts}</div>`
     + `<div class="rj" hidden><label>Причина відмови, її побачить колега<input data-f="why" maxlength="500" placeholder="напр. модель завелика для принтера"></label><div class="acts">${B('reject', 'Відхилити заявку', 'arm', x.id)}${B('cancel', 'Скасувати', '', x.id)}</div></div>`
     + `<div class="ed" hidden><div class="g">`
-    + `<label>Що друкувати<input data-e="what" maxlength="150" value="${esc(x.what)}"></label><label>Ім'я<input data-e="name" maxlength="60" value="${esc(x.name)}"></label>`
+    + `<label>Що друкувати<input data-e="what" maxlength="150" value="${esc(x.what)}"></label><label>Ім'я<input data-e="name" maxlength="60" value="${esc(x.name)}"></label><label>Телефон для WhatsApp<input data-e="phone" type="tel" maxlength="20" value="${esc(x.phone)}"></label>`
     + `<label>Кількість<input data-e="qty" type="number" min="1" max="999" value="${x.qty}"></label><label>Колір і пластик<input data-e="color" maxlength="80" value="${esc(x.color)}"></label>`
     + `<label>Потрібно до<input data-e="due" type="date" value="${esc(x.dueIso)}"></label><label>Посилання на модель<input data-e="link" maxlength="500" value="${esc(x.link)}"></label></div>`
     + `<label>Коментар<textarea data-e="note" rows="3" maxlength="800">${esc(x.note)}</textarea></label>`
@@ -220,7 +243,7 @@ function render() {
   if (document.activeElement !== $('#notice')) $('#notice').value = data.notice || '';
   const st = TABS.find(t => t[0] === tab)[2];
   const q = query.toLowerCase();
-  const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note).toLowerCase().includes(q)));
+  const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note + ' ' + x.phone).toLowerCase().includes(q)));
   const empty = { mod: 'Нових заявок немає. Усе перевірено.', queue: 'Черга порожня.', ready: 'Нічого не чекає видачі.', arch: 'Архів порожній.', all: 'Заявок ще немає.' }[tab];
   $('#list').innerHTML = list.length ? list.map((x, i) => ticket(x, i, all)).join('') : `<div class="empty">${q ? 'Нічого не знайдено.' : empty}</div>`;
 }
