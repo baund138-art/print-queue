@@ -138,6 +138,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .qx{color:var(--ink-3);font-weight:500}
 .rm{margin:2px 0 0;font-size:13px;color:var(--ink-3)}
 .rm .eta{color:var(--ink-2)}
+.say{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:var(--bg-2);font-size:13.5px;color:var(--ink);width:fit-content;max-width:100%}
+.row.me .say{background:var(--bg)}
 .empty{padding:28px 18px;text-align:center;color:var(--ink-3);font-size:14px}
 .q-foot{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;border-top:1px solid var(--line)}
 .q-foot .meta{flex:1}
@@ -321,8 +323,9 @@ function render(data) {
   const row = (x, pos, cls) => `<li class="row ${cls}${my.has(x.id) ? ' me' : ''}" id="r${x.id}"><span class="pos">${pos}</span>`
     + `<div><p class="rt">${esc(x.what)}${qty(x)}${my.has(x.id) ? '<span class="badge b-me">твоя</span>' : ''}</p>`
     + `<p class="rm">${[esc(x.name), x.due ? 'потрібно до ' + esc(x.due) : '', x.eta && x.status !== 'Готово' ? `<span class="eta">готово ~${esc(x.eta)}</span>` : ''].filter(Boolean).join(' · ')}</p>`
-    + (x.reply && x.status === 'Готово' ? `<p class="rm">${esc(x.reply)}</p>` : '') + `</div></li>`;
+    + (x.reply ? `<p class="say">${esc(x.reply)}</p>` : '') + `</div></li>`;
   let h = '';
+  if (printing.length) h += '<h3 class="grp">Зараз на принтері</h3><ul class="q">' + printing.map(x => row(x, ic('layers'), 'printing')).join('') + '</ul>';
   h += '<h3 class="grp">Чекають у черзі</h3>' + (waiting.length ? '<ul class="q">' + waiting.map((x, i) => row(x, i + 1, '')).join('') + '</ul>' : '<p class="empty">У черзі нікого. Саме час щось замовити.</p>');
   if (ready.length) h += '<h3 class="grp">Готово, можна забирати</h3><ul class="q">' + ready.map(x => row(x, ic('check'), 'ready')).join('') + '</ul>';
   $('#q').innerHTML = h;
