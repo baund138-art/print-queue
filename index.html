@@ -21,7 +21,7 @@ button,input,textarea{font:inherit;color:inherit}
 .hd{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end;justify-content:space-between;padding-block:clamp(24px,4vw,44px)}
 h1{font-size:clamp(30px,4.4vw,44px);margin:0}
 .sub{color:#a9adb3;margin:10px 0 0;max-width:32em;font-size:15px}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;flex:1 1 380px;max-width:560px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;flex:1 1 460px;max-width:640px}
 .fg span{display:block;font-size:13px;color:#a9adb3}
 .fg b{display:block;font:600 clamp(22px,2.6vw,28px)/1.15 Unbounded,Onest,sans-serif;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg b.sm{font-size:16px;line-height:1.35;white-space:normal}
@@ -62,17 +62,25 @@ h3.sec{font:600 14px/1.3 Onest,sans-serif;color:var(--mut);margin:22px 0 4px}
 @keyframes fl{from{background:color-mix(in srgb,var(--acc) 28%,var(--bg))}}
 .fl{animation:fl 1.6s ease-out}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.card{position:static}}
-@media(max-width:520px){.figs{gap:10px 16px}.it{grid-template-columns:2.2em minmax(0,1fr);}.it .chip{grid-column:2;justify-self:start}.row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}.it{grid-template-columns:2.2em minmax(0,1fr);}.it .chip{grid-column:2;justify-self:start}.row{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.s-new{background:var(--pan)}
+.s-no{border-color:var(--bad);color:var(--bad)}
+.closed{margin:0 0 12px;padding:12px 14px;border-radius:10px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg));font-size:15px}
+.closed:empty{display:none}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;min-width:44px;min-height:44px;font-size:20px;line-height:1}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:12px;min-width:0}
+fieldset:disabled{opacity:.5}
 </style></head><body>
 <header class="top"><div class="in hd">
-<div><h1>Черга 3D-друку</h1><p class="sub">Залиш заявку, і вона стане в чергу. Тут видно, що зараз друкується, твоє місце в черзі й коли орієнтовно буде готово.</p></div>
-<div class="figs" id="figs"><div class="fg"><span>Зараз друкується</span><b class="sm">…</b></div><div class="fg"><span>У черзі</span><b>…</b></div><div class="fg"><span>Можна забирати</span><b>…</b></div></div>
+<div><h1>Черга 3D-друку</h1><p class="sub">Залиш заявку. Після перевірки вона стане в чергу, а тут буде видно її місце, статус і коли орієнтовно буде готово.</p></div>
+<div class="figs" id="figs"><div class="fg"><span>Друкується</span><b class="sm">…</b></div><div class="fg"><span>У черзі</span><b>…</b></div><div class="fg"><span>На розгляді</span><b>…</b></div><div class="fg"><span>Можна забирати</span><b>…</b></div></div>
 </div></header>
 <main class="in grid">
 <section class="card" aria-labelledby="fh">
 <h2 id="fh">Нова заявка</h2>
-<form id="f" novalidate>
+<p class="closed" id="closed" role="status"></p>
+<form id="f" novalidate><fieldset id="fs">
 <label>Твоє ім'я *<input id="name" maxlength="60" autocomplete="name"></label>
 <label>Що надрукувати *<input id="what" maxlength="150" placeholder="напр. кронштейн для монітора"></label>
 <label>Посилання на модель<input id="link" maxlength="500" placeholder="Google Drive, Printables, Thingiverse"></label>
@@ -80,12 +88,13 @@ h3.sec{font:600 14px/1.3 Onest,sans-serif;color:var(--mut);margin:22px 0 4px}
 <label>Колір і пластик<input id="color" maxlength="80" placeholder="якщо не важливо, залиш порожнім"></label>
 <label>Коментар<textarea id="note" rows="3" maxlength="800" placeholder="розміри, для чого деталь, побажання"></textarea></label>
 <p class="err" id="err" role="alert"></p>
-<button class="btn" id="go" type="submit">Поставити в чергу</button>
+<button class="btn" id="go" type="submit">Надіслати заявку</button>
 <p class="ok" id="ok" role="status"></p>
-</form>
+</fieldset></form>
 <p class="note">Немає готової моделі? Опиши в коментарі, що потрібно, і вкажи розміри. Посилання й коментар бачить лише той, хто друкує.</p>
 </section>
 <section aria-labelledby="qh">
+<div id="mineBox"></div>
 <div class="lh"><h2 id="qh">Черга</h2><span class="note" id="upd"></span><button class="lnk" id="rf" type="button">Оновити</button></div>
 <div id="q"><p class="note">Завантажую чергу…</p></div>
 </section>
@@ -94,84 +103,96 @@ h3.sec{font:600 14px/1.3 Onest,sans-serif;color:var(--mut);margin:22px 0 4px}
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Заявки зберігаються в Google Таблиці через Apps Script; запит іде без Google-акаунта.
+// Дані зберігаються в Google Таблиці через Apps Script; запит іде без Google-акаунта.
 const API = 'https://script.google.com/macros/s/AKfycbzCwJS3dDuCb20HoOeLrvznxOFua8zv6PMqlUFDDQFQoE82m1WwPWs4XzkehNoK3abi/exec';
-const call = async (fn, arg) => {
-  const r = fn === 'getQueue'
-    ? await fetch(API + '?action=queue&t=' + Date.now(), { credentials: 'omit' })
-    : await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(arg) });
-  if (!r.ok) throw new Error('Немає зв’язку з чергою.');
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.error || 'Не вдалося.');
-  return j.data;
-};
+const unwrap = async r => { if (!r.ok) throw new Error('Немає зв’язку з чергою.'); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Не вдалося.'); return j.data; };
+const getQueue = () => fetch(API + '?action=queue&mine=' + encodeURIComponent(mine.join(',')) + '&t=' + Date.now(), { credentials: 'omit' }).then(unwrap);
+const post = body => fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) }).then(unwrap);
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const CLS = {'Друкується': 's-pr', 'В черзі': 's-q', 'Нова': 's-new', 'Готово': 's-ok'};
+const CLS = {'Друкується': 's-pr', 'В черзі': 's-q', 'Нова': 's-new', 'Готово': 's-ok', 'Відхилено': 's-no'};
+const LABEL = {'Нова': 'На розгляді'};
 const DOT = {'Друкується': 'var(--acc)', 'Готово': 'var(--ok)'};
-let mine = new Set(store.get('pq-mine', []));
+let mine = store.get('pq-mine2', []);            // ["id:key", ...]
 let flash = null, busy = false;
+const mineIds = () => new Set(mine.map(s => Number(s.split(':')[0])));
 
 const meta = x => [esc(x.name), 'заявка №' + x.id, 'подано ' + esc(x.at), x.due ? 'потрібно до ' + esc(x.due) : '', x.color ? esc(x.color) : ''].filter(Boolean).join(' · ');
-const item = (x, pos) => `<article class="it${mine.has(x.id) ? ' mine' : ''}" id="r${x.id}">`
+const item = (x, pos, own) => `<article class="it${own ? ' mine' : ''}" id="r${x.id}">`
   + (pos ? `<div class="pos">${pos}</div>` : `<div class="pos dot" style="--c:${DOT[x.status] || 'var(--mut)'}"></div>`)
-  + `<div class="bd"><h4>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}${mine.has(x.id) ? '<span class="me">твоя</span>' : ''}</h4>`
+  + `<div class="bd"><h4>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}${own ? '<span class="me">твоя</span>' : ''}</h4>`
   + `<p class="meta">${meta(x)}</p>`
   + (x.eta ? `<p class="eta">Орієнтовно готово: <b>${esc(x.eta)}</b></p>` : '')
   + (x.reply ? `<p class="rp">${esc(x.reply)}</p>` : '')
-  + `</div><span class="chip ${CLS[x.status] || ''}">${esc(x.status)}</span></article>`;
+  + `</div><span class="chip ${CLS[x.status] || ''}">${esc(LABEL[x.status] || x.status)}</span></article>`;
 
 function render(data) {
-  const all = data.items || [];
+  const all = data.items || [], my = mineIds();
   const printing = all.filter(x => x.status === 'Друкується');
-  const waiting = all.filter(x => x.status === 'В черзі' || x.status === 'Нова');
+  const waiting = all.filter(x => x.status === 'В черзі');
   const ready = all.filter(x => x.status === 'Готово');
   $('#figs').innerHTML =
-    `<div class="fg"><span>Зараз друкується</span><b class="sm">${printing.length ? esc(printing.map(x => x.what).join(', ')) : 'нічого, принтер вільний'}</b></div>`
+    `<div class="fg"><span>Друкується</span><b class="sm">${printing.length ? esc(printing.map(x => x.what).join(', ')) : 'нічого, принтер вільний'}</b></div>`
     + `<div class="fg"><span>У черзі</span><b>${waiting.length}</b></div>`
+    + `<div class="fg"><span>На розгляді</span><b>${data.pending || 0}</b></div>`
     + `<div class="fg"><span>Можна забирати</span><b>${ready.length}</b></div>`;
+  // Мої заявки, яких ще (або вже) немає в публічній черзі: на розгляді чи відхилені.
+  const hidden = (data.mine || []).filter(x => x.status === 'Нова' || x.status === 'Відхилено');
+  $('#mineBox').innerHTML = hidden.length ? '<div class="lh"><h2>Мої заявки</h2></div>' + hidden.map(x =>
+    `<article class="it mine" id="r${x.id}"><div class="pos dot" style="--c:${x.status === 'Відхилено' ? 'var(--bad)' : 'var(--gold)'}"></div><div class="bd"><h4>${esc(x.what)}${x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : ''}</h4>`
+    + `<p class="meta">заявка №${x.id} · подано ${esc(x.at)}${x.status === 'Нова' ? ' · з’явиться в черзі після перевірки' : ''}</p>`
+    + (x.reply ? `<p class="rp">${esc(x.reply)}</p>` : '')
+    + `</div><span class="chip ${CLS[x.status]}">${esc(LABEL[x.status] || x.status)}</span>`
+    + (x.status === 'Відхилено' ? `<button class="x" type="button" data-hide="${x.id}" aria-label="Сховати">×</button>` : '') + '</article>').join('') : '';
+  // Прибрати з пам'яті заявки, яких уже немає або які видано.
+  const alive = new Set((data.mine || []).filter(x => x.status !== 'Видано').map(x => x.id));
+  if (data.mine) { mine = mine.filter(s => alive.has(Number(s.split(':')[0]))); store.set('pq-mine2', mine); }
   let h = '';
-  if (printing.length) h += '<h3 class="sec">Друкується</h3>' + printing.map(x => item(x)).join('');
-  h += '<h3 class="sec">У черзі</h3>' + (waiting.length ? waiting.map((x, i) => item(x, i + 1)).join('') : '<div class="empty">У черзі нікого. Твоя заявка буде першою.</div>');
-  if (ready.length) h += '<h3 class="sec">Готово, можна забирати</h3>' + ready.map(x => item(x)).join('');
+  if (printing.length) h += '<h3 class="sec">Друкується</h3>' + printing.map(x => item(x, 0, my.has(x.id))).join('');
+  h += '<h3 class="sec">У черзі</h3>' + (waiting.length ? waiting.map((x, i) => item(x, i + 1, my.has(x.id))).join('') : '<div class="empty">У черзі нікого.</div>');
+  if (ready.length) h += '<h3 class="sec">Готово, можна забирати</h3>' + ready.map(x => item(x, 0, my.has(x.id))).join('');
   $('#q').innerHTML = h;
   $('#upd').textContent = data.time ? 'оновлено о ' + data.time : '';
+  $('#closed').textContent = data.open === false ? (data.notice || 'Прийом заявок тимчасово закрито.') : (data.notice || '');
+  $('#fs').disabled = data.open === false;
   if (flash) { const el = document.getElementById('r' + flash); if (el) el.classList.add('fl'); flash = null; }
 }
 
 async function load() {
-  try { render(await call('getQueue')); }
+  try { render(await getQueue()); }
   catch (e) { $('#q').innerHTML = '<div class="empty">Не вдалося завантажити чергу. <button class="lnk" type="button" id="again">Спробувати ще раз</button></div>'; }
 }
 
 $('#f').addEventListener('submit', async e => {
   e.preventDefault();
   if (busy) return;
-  const d = { name: $('#name').value.trim(), what: $('#what').value.trim(), link: $('#link').value.trim(), qty: $('#qty').value, due: $('#due').value, color: $('#color').value.trim(), note: $('#note').value.trim() };
+  const d = { action: 'submit', name: $('#name').value.trim(), what: $('#what').value.trim(), link: $('#link').value.trim(), qty: $('#qty').value, due: $('#due').value, color: $('#color').value.trim(), note: $('#note').value.trim() };
   $('#ok').textContent = '';
   if (!d.name) { $('#err').textContent = 'Напиши своє ім’я.'; return $('#name').focus(); }
   if (!d.what) { $('#err').textContent = 'Напиши, що треба надрукувати.'; return $('#what').focus(); }
   $('#err').textContent = '';
   busy = true; $('#go').disabled = true; $('#go').textContent = 'Надсилаю…';
   try {
-    const res = await call('submitRequest', d);
-    mine.add(res.id); store.set('pq-mine', [...mine].slice(-50)); store.set('pq-name', d.name);
-    const waiting = res.queue.items.filter(x => x.status === 'В черзі' || x.status === 'Нова');
-    const ahead = waiting.findIndex(x => x.id === res.id);
+    const res = await post(d);
+    mine.push(res.id + ':' + res.key); mine = mine.slice(-30); store.set('pq-mine2', mine); store.set('pq-name', d.name);
     flash = res.id;
-    render(res.queue);
-    $('#ok').textContent = `Готово, заявка №${res.id} у черзі. ` + (ahead > 0 ? `Перед тобою ${ahead}.` : 'Вона перша в черзі.') + ' Статус і дату готовності видно в черзі на цій сторінці.';
+    $('#ok').textContent = `Заявку №${res.id} надіслано. Вона з’явиться в черзі після перевірки, а поки що видна тобі в блоці «Мої заявки».`;
     for (const k of ['what', 'link', 'color', 'note', 'due']) $('#' + k).value = '';
     $('#qty').value = 1;
+    await load();
   } catch (err) {
-    $('#err').textContent = (err && err.message ? err.message.replace(/^Error:\s*/, '') : 'Не вдалося надіслати') + ' Спробуй ще раз.';
+    $('#err').textContent = (err && err.message ? err.message : 'Не вдалося надіслати.') + ' Спробуй ще раз.';
   } finally {
-    busy = false; $('#go').disabled = false; $('#go').textContent = 'Поставити в чергу';
+    busy = false; $('#go').disabled = false; $('#go').textContent = 'Надіслати заявку';
   }
 });
-document.addEventListener('click', e => { if (e.target.id === 'rf' || e.target.id === 'again') load(); });
+document.addEventListener('click', e => {
+  if (e.target.id === 'rf' || e.target.id === 'again') load();
+  const h = e.target.dataset && e.target.dataset.hide;
+  if (h) { mine = mine.filter(s => s.split(':')[0] !== h); store.set('pq-mine2', mine); load(); }
+});
 $('#name').value = store.get('pq-name', '');
 load();
 setInterval(() => { if (!document.hidden) load(); }, 60000);
