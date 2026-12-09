@@ -96,6 +96,12 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .search{position:relative;flex:1 1 220px;max-width:300px;margin-left:auto}
 .search svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--ink-3)}
 .search input{padding-left:32px}
+.camp{margin:0 0 14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;max-width:560px}
+.camp img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.camp.off img{opacity:.35}
+.cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cam-bar .meta{flex:1}
+.camp.off .cam-st{color:var(--amber)}
 .closed-note{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px}
 
 /* заявки */
@@ -201,6 +207,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 </div></header>
 <main>
   <div id="closedNote"></div>
+  <section class="camp" id="camBox" hidden aria-label="Камера принтера"><img alt="Камера принтера" width="640" height="480"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></section>
   <div class="tools">
     <div class="tabs" id="tabs" role="group" aria-label="Фільтр заявок"></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="s" type="search" placeholder="Пошук: ім'я, деталь, №, телефон" aria-label="Пошук"></div>
@@ -215,6 +222,12 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
       <p class="help">Показується над чергою. Коли прийом закрито, з'являється замість форми.</p>
       <label>Текст<input id="notice" maxlength="300" placeholder="напр. принтер у ремонті до понеділка"></label>
       <button class="btn" id="saveNotice" type="button">Зберегти оголошення</button>
+    </div>
+    <div class="set-row">
+      <h3>Камера принтера</h3>
+      <p class="help">Адреса ретранслятора камери з Tailscale Funnel. Колеги бачать камеру лише під час друку, ти тут бачиш її завжди. Порожнє поле вимикає камеру.</p>
+      <label>Адреса<input id="camUrl" maxlength="200" inputmode="url" placeholder="https://printcam.назва.ts.net"></label>
+      <button class="btn" id="saveCam" type="button">Зберегти адресу</button>
     </div>
     <div class="set-row">
       <h3>Пароль</h3>
@@ -239,6 +252,46 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+// Камера принтера: кадр кожні 5 с, живе відео по кнопці (до 3 хв), пауза у фоновій вкладці.
+function camera(box) {
+  const img = box.querySelector('img'), st = box.querySelector('.cam-st'), btn = box.querySelector('.cam-live');
+  let base = '', timer = 0, live = false, liveStop = 0;
+  const say = (t, bad) => { st.textContent = t; box.classList.toggle('off', !!bad); };
+  const next = ms => { clearTimeout(timer); timer = setTimeout(snap, ms); };
+  function snap() {
+    if (!base || live) return;
+    if (document.hidden) return next(5000);
+    const u = base + '/snapshot.jpg?t=' + Date.now(), pre = new Image();
+    pre.onload = () => { if (!base || live) return; img.src = u; say('Кадр оновлюється кожні 5 секунд'); next(5000); };
+    pre.onerror = () => { say('Камера зараз недоступна', true); next(15000); };
+    pre.src = u;
+  }
+  function stopLive(msg) {
+    live = false; clearTimeout(liveStop); img.onerror = null;
+    btn.textContent = 'Дивитися наживо'; btn.setAttribute('aria-pressed', 'false');
+    if (msg) say(msg, true);
+    snap();
+  }
+  btn.addEventListener('click', () => {
+    if (live) return stopLive();
+    live = true; clearTimeout(timer);
+    btn.textContent = 'Зупинити'; btn.setAttribute('aria-pressed', 'true'); say('Наживо');
+    img.onerror = () => stopLive('Живе відео зараз недоступне');
+    img.src = base + '/stream.mjpg?t=' + Date.now();
+    liveStop = setTimeout(() => stopLive(), 180000);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (live) stopLive(); } else snap(); });
+  return {
+    set(url) {
+      url = url || '';
+      if (url === base) return;
+      base = url; box.hidden = !url;
+      if (!url) { if (live) stopLive(); clearTimeout(timer); img.removeAttribute('src'); return; }
+      say('Підключаюся до камери…'); snap();
+    }
+  };
+}
+const cam = camera($('#camBox'));
 let token = store.get('pq-admin', ''), data = null, tab = 'mod', query = '', setupMode = false, tt = 0;
 const TABS = [['mod', 'Модерація', ['Нова']], ['queue', 'Черга', ['Друкується', 'В черзі']], ['ready', 'Готово', ['Готово']], ['arch', 'Архів', ['Видано', 'Відхилено']], ['all', 'Усі', null]];
 const BADGE = {'Нова': ['b-review', 'На розгляді'], 'В черзі': ['', 'У черзі'], 'Друкується': ['b-print', 'Друкується'], 'Готово': ['b-ready', 'Готово'], 'Видано': ['', 'Видано'], 'Відхилено': ['b-no', 'Відхилено']};
@@ -347,6 +400,8 @@ function render() {
   $('#closedNote').innerHTML = data.open ? '' : '<p class="closed-note">Прийом заявок закрито: колеги бачать чергу, але не можуть подати нову заявку.</p>';
   $('#tabs').innerHTML = TABS.map(([k, l, s]) => { const n = s ? cnt(s) : all.length; return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}<i class="${k === 'mod' && n ? 'hot' : ''}">${n}</i></button>`; }).join('');
   if (document.activeElement !== $('#notice')) $('#notice').value = data.notice || '';
+  if (document.activeElement !== $('#camUrl')) $('#camUrl').value = data.cam || '';
+  cam.set(data.cam);
   const st = TABS.find(t => t[0] === tab)[2];
   const q = query.toLowerCase();
   const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note + ' ' + x.phone).toLowerCase().includes(q)));
@@ -390,6 +445,7 @@ document.addEventListener('click', e => {
   if (a === 'toggleOpen') return act(api('settings', { open: !data.open }), data.open ? 'Прийом заявок закрито' : 'Прийом заявок відкрито');
 });
 $('#s').addEventListener('input', e => { query = e.target.value.trim(); render(); });
+$('#saveCam').addEventListener('click', () => act(api('settings', { cam: $('#camUrl').value }), 'Адресу камери збережено'));
 $('#saveNotice').addEventListener('click', () => act(api('settings', { notice: $('#notice').value }), 'Оголошення збережено'));
 $('#chpw').addEventListener('click', () => {
   const o = $('#op').value, n = $('#np').value;

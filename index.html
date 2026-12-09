@@ -77,6 +77,12 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pr-job{margin:0;font-size:22px;font-weight:650;letter-spacing:-.015em;line-height:1.3}
 .pr-job + .pr-job{margin-top:2px}
 .pr-sub{margin:4px 0 0;color:var(--ink-2);font-size:14px}
+.cam{margin:14px 0 0}
+.cam img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.cam.off img{opacity:.35}
+.cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cam-bar .meta{flex:1}
+.cam.off .cam-st{color:var(--amber)}
 .counts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);list-style:none}
 .counts li{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--ink-2)}
 .counts b{font-size:17px;font-weight:650;color:var(--ink)}
@@ -215,7 +221,9 @@ textarea{resize:vertical;min-height:84px}
 
   <section class="panel pr" id="prPanel" aria-labelledby="pr-h">
     <div class="ph"><h2 id="pr-h">Принтер</h2><span class="meta" id="prBadge"></span></div>
-    <div class="printer" id="printer"><p class="meta">Завантажую…</p></div>
+    <div class="printer"><div id="printer"><p class="meta">Завантажую…</p></div>
+      <div class="cam" id="cam" hidden><img alt="Камера принтера: що зараз друкується" width="640" height="480"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></div>
+      <ul class="counts" id="counts"></ul></div>
   </section>
 
   <section class="panel" id="mineBox" aria-labelledby="mine-h" hidden>
@@ -275,7 +283,47 @@ const STEPS = ['Розгляд', 'У черзі', 'Друк', 'Готово'];
 const STEP_OF = {'Нова': 0, 'В черзі': 1, 'Друкується': 2, 'Готово': 3, 'Видано': 4};
 const pl = (n, a, b, c) => { const t = n % 10, h = n % 100; return t === 1 && h !== 11 ? a : t >= 2 && t <= 4 && (h < 12 || h > 14) ? b : c; };
 let mine = store.get('pq-mine2', []);            // ["id:key", ...]
-let flash = null, busy = false;
+let flash = null, busy = false, loaded = false;
+// Камера принтера: кадр кожні 5 с, живе відео по кнопці (до 3 хв), пауза у фоновій вкладці.
+function camera(box) {
+  const img = box.querySelector('img'), st = box.querySelector('.cam-st'), btn = box.querySelector('.cam-live');
+  let base = '', timer = 0, live = false, liveStop = 0;
+  const say = (t, bad) => { st.textContent = t; box.classList.toggle('off', !!bad); };
+  const next = ms => { clearTimeout(timer); timer = setTimeout(snap, ms); };
+  function snap() {
+    if (!base || live) return;
+    if (document.hidden) return next(5000);
+    const u = base + '/snapshot.jpg?t=' + Date.now(), pre = new Image();
+    pre.onload = () => { if (!base || live) return; img.src = u; say('Кадр оновлюється кожні 5 секунд'); next(5000); };
+    pre.onerror = () => { say('Камера зараз недоступна', true); next(15000); };
+    pre.src = u;
+  }
+  function stopLive(msg) {
+    live = false; clearTimeout(liveStop); img.onerror = null;
+    btn.textContent = 'Дивитися наживо'; btn.setAttribute('aria-pressed', 'false');
+    if (msg) say(msg, true);
+    snap();
+  }
+  btn.addEventListener('click', () => {
+    if (live) return stopLive();
+    live = true; clearTimeout(timer);
+    btn.textContent = 'Зупинити'; btn.setAttribute('aria-pressed', 'true'); say('Наживо');
+    img.onerror = () => stopLive('Живе відео зараз недоступне');
+    img.src = base + '/stream.mjpg?t=' + Date.now();
+    liveStop = setTimeout(() => stopLive(), 180000);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (live) stopLive(); } else snap(); });
+  return {
+    set(url) {
+      url = url || '';
+      if (url === base) return;
+      base = url; box.hidden = !url;
+      if (!url) { if (live) stopLive(); clearTimeout(timer); img.removeAttribute('src'); return; }
+      say('Підключаюся до камери…'); snap();
+    }
+  };
+}
+const cam = camera($('#cam'));
 const mineIds = () => new Set(mine.map(s => Number(s.split(':')[0])));
 const qty = x => x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : '';
 
@@ -300,8 +348,10 @@ function render(data) {
   $('#printer').innerHTML = (printing.length
     ? printing.map(x => `<p class="pr-job">${esc(x.what)}${qty(x)}${my.has(x.id) ? ' <span class="badge b-me">твоя</span>' : ''}</p>`).join('')
       + `<p class="pr-sub">${esc(printing.map(x => x.name).join(', '))}${printing.length === 1 && printing[0].eta ? ' · готово ~' + esc(printing[0].eta) : ''}</p>`
-    : `<p class="pr-job">Принтер відпочиває</p><p class="pr-sub">${waiting.length ? 'Скоро візьмуся за наступну заявку з черги.' : 'Залиш заявку, і він візьметься за неї першою.'}</p>`)
-    + `<ul class="counts"><li><b>${waiting.length}</b>у черзі</li><li><b>${data.pending || 0}</b>на розгляді</li><li><b>${ready.length}</b>${pl(ready.length, 'чекає видачі', 'чекають видачі', 'чекають видачі')}</li></ul>`;
+    : `<p class="pr-job">Принтер відпочиває</p><p class="pr-sub">${waiting.length ? 'Скоро візьмуся за наступну заявку з черги.' : 'Залиш заявку, і він візьметься за неї першою.'}</p>`);
+  cam.set(printing.length ? data.cam : '');
+  loaded = true;
+  $('#counts').innerHTML = `<li><b>${waiting.length}</b>у черзі</li><li><b>${data.pending || 0}</b>на розгляді</li><li><b>${ready.length}</b>${pl(ready.length, 'чекає видачі', 'чекають видачі', 'чекають видачі')}</li>`;
 
   // Мої заявки
   const own = (data.mine || []).filter(x => x.status !== 'Видано');
@@ -345,7 +395,7 @@ function render(data) {
 
 async function load() {
   try { render(await getQueue()); }
-  catch (e) { $('#q').innerHTML = '<p class="empty">Не вдалося завантажити чергу. <button class="btn ghost" type="button" id="again">Спробувати ще раз</button></p>'; if (!$('#printer .pr-state')) $('#printer').innerHTML = '<p class="meta">Немає зв’язку з чергою.</p>'; }
+  catch (e) { $('#q').innerHTML = '<p class="empty">Не вдалося завантажити чергу. <button class="btn ghost" type="button" id="again">Спробувати ще раз</button></p>'; if (!loaded) $('#printer').innerHTML = '<p class="meta">Немає зв’язку з чергою.</p>'; }
 }
 
 function fieldErr(id, msg) { $('#err').textContent = msg; const el = $('#' + id); el.setAttribute('aria-invalid', 'true'); el.focus(); }
