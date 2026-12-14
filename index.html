@@ -78,7 +78,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pr-job + .pr-job{margin-top:2px}
 .pr-sub{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .cam{margin:14px 0 0}
-.cam img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.cam img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
 .cam.off img{opacity:.35}
 .cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cam-bar .meta{flex:1}
@@ -222,7 +222,7 @@ textarea{resize:vertical;min-height:84px}
   <section class="panel pr" id="prPanel" aria-labelledby="pr-h">
     <div class="ph"><h2 id="pr-h">Принтер</h2><span class="meta" id="prBadge"></span></div>
     <div class="printer"><div id="printer"><p class="meta">Завантажую…</p></div>
-      <div class="cam" id="cam" hidden><img alt="Камера принтера: що зараз друкується" width="640" height="480"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></div>
+      <div class="cam" id="cam" hidden><img alt="Камера принтера: що зараз друкується" width="640" height="360"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></div>
       <ul class="counts" id="counts"></ul></div>
   </section>
 
@@ -270,6 +270,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const ic = (n, cls) => `<svg class="i ${cls || ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 // Дані зберігаються в Google Таблиці через Apps Script; запит іде без Google-акаунта.
 const API = 'https://script.google.com/macros/s/AKfycbzCwJS3dDuCb20HoOeLrvznxOFua8zv6PMqlUFDDQFQoE82m1WwPWs4XzkehNoK3abi/exec';
+const CAM_DEFAULT = 'https://printcam.tailac11c6.ts.net'; // ретранслятор камери (Tailscale Funnel)
 const unwrap = async r => { if (!r.ok) throw new Error('Немає зв’язку з чергою.'); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Не вдалося.'); return j.data; };
 const getQueue = () => fetch(API + '?action=queue&mine=' + encodeURIComponent(mine.join(',')) + '&t=' + Date.now(), { credentials: 'omit' }).then(unwrap);
 const post = body => fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(body) }).then(unwrap);
@@ -349,7 +350,7 @@ function render(data) {
     ? printing.map(x => `<p class="pr-job">${esc(x.what)}${qty(x)}${my.has(x.id) ? ' <span class="badge b-me">твоя</span>' : ''}</p>`).join('')
       + `<p class="pr-sub">${esc(printing.map(x => x.name).join(', '))}${printing.length === 1 && printing[0].eta ? ' · готово ~' + esc(printing[0].eta) : ''}</p>`
     : `<p class="pr-job">Принтер відпочиває</p><p class="pr-sub">${waiting.length ? 'Скоро візьмуся за наступну заявку з черги.' : 'Залиш заявку, і він візьметься за неї першою.'}</p>`);
-  cam.set(printing.length ? data.cam : '');
+  cam.set(printing.length ? (data.cam || CAM_DEFAULT) : '');
   loaded = true;
   $('#counts').innerHTML = `<li><b>${waiting.length}</b>у черзі</li><li><b>${data.pending || 0}</b>на розгляді</li><li><b>${ready.length}</b>${pl(ready.length, 'чекає видачі', 'чекають видачі', 'чекають видачі')}</li>`;
 

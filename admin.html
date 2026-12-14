@@ -97,7 +97,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .search svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--ink-3)}
 .search input{padding-left:32px}
 .camp{margin:0 0 14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;max-width:560px}
-.camp img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.camp img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
 .camp.off img{opacity:.35}
 .cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cam-bar .meta{flex:1}
@@ -207,7 +207,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 </div></header>
 <main>
   <div id="closedNote"></div>
-  <section class="camp" id="camBox" hidden aria-label="Камера принтера"><img alt="Камера принтера" width="640" height="480"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></section>
+  <section class="camp" id="camBox" hidden aria-label="Камера принтера"><img alt="Камера принтера" width="640" height="360"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></section>
   <div class="tools">
     <div class="tabs" id="tabs" role="group" aria-label="Фільтр заявок"></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="s" type="search" placeholder="Пошук: ім'я, деталь, №, телефон" aria-label="Пошук"></div>
@@ -225,8 +225,8 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
     </div>
     <div class="set-row">
       <h3>Камера принтера</h3>
-      <p class="help">Адреса ретранслятора камери з Tailscale Funnel. Колеги бачать камеру лише під час друку, ти тут бачиш її завжди. Порожнє поле вимикає камеру.</p>
-      <label>Адреса<input id="camUrl" maxlength="200" inputmode="url" placeholder="https://printcam.назва.ts.net"></label>
+      <p class="help">Адреса ретранслятора камери з Tailscale Funnel. Колеги бачать камеру лише під час друку, ти тут бачиш її завжди. Якщо поле порожнє, береться стандартна адреса printcam.tailac11c6.ts.net.</p>
+      <label>Адреса<input id="camUrl" maxlength="200" inputmode="url" placeholder="https://printcam.tailac11c6.ts.net"></label>
       <button class="btn" id="saveCam" type="button">Зберегти адресу</button>
     </div>
     <div class="set-row">
@@ -248,6 +248,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const API = 'https://script.google.com/macros/s/AKfycbzCwJS3dDuCb20HoOeLrvznxOFua8zv6PMqlUFDDQFQoE82m1WwPWs4XzkehNoK3abi/exec';
+const CAM_DEFAULT = 'https://printcam.tailac11c6.ts.net'; // ретранслятор камери (Tailscale Funnel)
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -401,7 +402,7 @@ function render() {
   $('#tabs').innerHTML = TABS.map(([k, l, s]) => { const n = s ? cnt(s) : all.length; return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}<i class="${k === 'mod' && n ? 'hot' : ''}">${n}</i></button>`; }).join('');
   if (document.activeElement !== $('#notice')) $('#notice').value = data.notice || '';
   if (document.activeElement !== $('#camUrl')) $('#camUrl').value = data.cam || '';
-  cam.set(data.cam);
+  cam.set(data.cam || CAM_DEFAULT);
   const st = TABS.find(t => t[0] === tab)[2];
   const q = query.toLowerCase();
   const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note + ' ' + x.phone).toLowerCase().includes(q)));
