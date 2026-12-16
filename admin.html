@@ -102,6 +102,24 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cam-bar .meta{flex:1}
 .camp.off .cam-st{color:var(--amber)}
+.clog{margin:0 0 14px;max-width:560px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.clog summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;font-size:14px}
+.clog summary::-webkit-details-marker{display:none}
+.clog summary .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ink-3)}
+.clog.ok summary .dot{background:var(--green)}.clog.warn summary .dot{background:var(--amber)}.clog.bad summary .dot{background:var(--red)}
+.clog.bad summary b{color:var(--red)}
+.clog summary .txt{flex:1;min-width:0}.clog summary .txt span{color:var(--ink-3)}
+.clog summary svg.chev{flex:none;color:var(--ink-3);transition:rotate .2s}.clog[open] summary svg.chev{rotate:180deg}
+.clog ol{list-style:none;margin:0;padding:4px 14px 12px;border-top:1px solid var(--line);max-height:320px;overflow:auto}
+.clog li{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.clog li:last-child{border-bottom:0}
+.clog li time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.clog li .inf{display:block;color:var(--ink-3);overflow-wrap:anywhere}
+.clog li.bad{color:var(--red)}.clog li.ok{color:var(--green)}
+.clog .none{padding:12px 14px;margin:0;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+.keybox{grid-column:1/-1;display:grid;gap:8px;padding:12px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg-2);font-size:13px}
+.keybox code{display:block;padding:8px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
+.keybox .acts{display:flex;gap:8px;flex-wrap:wrap}
 .closed-note{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px}
 
 /* заявки */
@@ -208,6 +226,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 <main>
   <div id="closedNote"></div>
   <section class="camp" id="camBox" hidden aria-label="Камера принтера"><img alt="Камера принтера" width="640" height="360"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></section>
+  <details class="clog" id="camLog" hidden><summary><span class="dot"></span><span class="txt"></span><svg class="i chev"><use href="#i-chev"/></svg></summary><div class="clog-b"></div></details>
   <div class="tools">
     <div class="tabs" id="tabs" role="group" aria-label="Фільтр заявок"></div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="s" type="search" placeholder="Пошук: ім'я, деталь, №, телефон" aria-label="Пошук"></div>
@@ -228,6 +247,12 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
       <p class="help">Адреса ретранслятора камери з Tailscale Funnel. Колеги бачать камеру лише під час друку, ти тут бачиш її завжди. Якщо поле порожнє, береться стандартна адреса printcam.tailac11c6.ts.net.</p>
       <label>Адреса<input id="camUrl" maxlength="200" inputmode="url" placeholder="https://printcam.tailac11c6.ts.net"></label>
       <button class="btn" id="saveCam" type="button">Зберегти адресу</button>
+    </div>
+    <div class="set-row">
+      <h3>Журнал камери</h3>
+      <p class="help" id="camKeyHelp">Ретранслятор раз на 5 хвилин повідомляє сюди, що він на зв'язку, і записує, коли принтер з'являвся та зникав. Для цього йому потрібен ключ: створи його й один раз запусти команду на сервері.</p>
+      <div><button class="btn" id="camKeyBtn" type="button">Створити ключ</button></div>
+      <div class="keybox" id="camKeyOut" hidden></div>
     </div>
     <div class="set-row">
       <h3>Пароль</h3>
@@ -403,11 +428,47 @@ function render() {
   if (document.activeElement !== $('#notice')) $('#notice').value = data.notice || '';
   if (document.activeElement !== $('#camUrl')) $('#camUrl').value = data.cam || '';
   cam.set(data.cam || CAM_DEFAULT);
+  camLog(data.camLog);
   const st = TABS.find(t => t[0] === tab)[2];
   const q = query.toLowerCase();
   const list = all.filter(x => (!st || st.includes(x.status)) && (!q || ('№' + x.id + ' ' + x.id + ' ' + x.name + ' ' + x.what + ' ' + x.note + ' ' + x.phone).toLowerCase().includes(q)));
   const empty = { mod: ['Нових заявок немає', 'Усе перевірено. Нові заявки з’являться тут.'], queue: ['Черга порожня', 'Прийняті заявки стануть сюди.'], ready: ['Нічого не чекає видачі', 'Готові деталі з’являться тут.'], arch: ['Архів порожній', 'Тут будуть видані й відхилені заявки.'], all: ['Заявок ще немає', 'Поділись посиланням на сторінку з колегами.'] }[tab];
   $('#list').innerHTML = list.length ? list.map((x, i) => ticket(x, i, all)).join('') : `<div class="empty"><b>${q ? 'Нічого не знайдено' : empty[0]}</b>${q ? 'Спробуй інше слово або номер.' : empty[1]}</div>`;
+}
+
+// Журнал камери: коли ретранслятор востаннє виходив на зв'язок і що відбувалося з принтером.
+const CAM_EV_TONE = { 'Принтер зник з мережі': 'bad', 'Помилка відео': 'bad', 'Принтер на зв’язку': 'ok' };
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'щойно';
+  if (m < 60) return m + ' хв тому';
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h} год${m % 60 ? ' ' + (m % 60) + ' хв' : ''} тому` : '';
+}
+function camLog(c) {
+  const box = $('#camLog');
+  if (!c) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#camKeyBtn').textContent = c.hasKey ? 'Створити новий ключ' : 'Створити ключ';
+  let tone = '', text;
+  const when = t => t ? `${esc(t.text)}${ago(t.ms) ? ' (' + ago(t.ms) + ')' : ''}` : 'невідомо';
+  if (!c.hasKey) text = 'Журнал камери не налаштовано <span>· створи ключ у Налаштуваннях</span>';
+  else if (!c.seen) text = 'Ретранслятор ще не виходив на зв’язок <span>· запусти команду з ключем на сервері</span>';
+  else if (Date.now() - c.seen.ms > 12 * 60000) {
+    tone = 'bad';
+    text = `<b>Немає зв’язку з ретранслятором</b> з ${when(c.seen)} <span>· принтер востаннє онлайн ${when(c.onlineAt)}</span>`;
+  } else if (c.online) {
+    tone = 'ok';
+    text = `Камера онлайн${c.printing ? ', іде друк' : ''} <span>· зв’язок ${ago(c.seen.ms)}</span>`;
+  } else {
+    tone = 'warn';
+    text = `Принтер не в мережі <span>· востаннє онлайн ${when(c.onlineAt)}; ретранслятор на зв’язку ${ago(c.seen.ms)}</span>`;
+  }
+  box.className = 'clog ' + tone;
+  box.querySelector('.txt').innerHTML = text;
+  box.querySelector('.clog-b').innerHTML = c.events.length
+    ? '<ol>' + c.events.map(e => `<li class="${CAM_EV_TONE[e.what] || ''}"><time>${esc(e.at)}</time><span>${esc(e.what)}${e.info ? `<span class="inf">${esc(e.info)}</span>` : ''}</span></li>`).join('') + '</ol>'
+    : '<p class="none">Подій ще немає.</p>';
 }
 
 async function load() {
@@ -447,6 +508,26 @@ document.addEventListener('click', e => {
 });
 $('#s').addEventListener('input', e => { query = e.target.value.trim(); render(); });
 $('#saveCam').addEventListener('click', () => act(api('settings', { cam: $('#camUrl').value }), 'Адресу камери збережено'));
+$('#camKeyBtn').addEventListener('click', async () => {
+  const b = $('#camKeyBtn');
+  if (data && data.camLog && data.camLog.hasKey && !b.classList.contains('arm')) {
+    b.classList.add('arm'); b.textContent = 'Старий ключ перестане працювати. Точно?';
+    setTimeout(() => { if (b.classList.contains('arm')) { b.classList.remove('arm'); b.textContent = 'Створити новий ключ'; } }, 5000);
+    return;
+  }
+  b.classList.remove('arm'); b.disabled = true;
+  try {
+    const { camKey } = await api('camkey');
+    const ip = '192.168.2.99';
+    const cmd = `curl -fsSL https://raw.githubusercontent.com/baund138-art/print-queue/main/printcam/install.sh | PRINTER_IP=${ip} CAM_KEY=${camKey} bash`;
+    const out = $('#camKeyOut');
+    out.hidden = false;
+    out.innerHTML = `<b>Ключ створено. Він показується лише зараз.</b><span>Запусти цю команду в консолі контейнера printcam (CT 104) на Proxmox. Вона оновить ретранслятор і передасть йому ключ; Tailscale не зачіпається.</span><code id="camCmd">${esc(cmd)}</code><div class="acts"><button class="btn" type="button" id="camCopy">Скопіювати команду</button></div>`;
+    $('#camCopy').addEventListener('click', () => navigator.clipboard.writeText(cmd).then(() => toast('Команду скопійовано'), () => toast('Виділи команду й скопіюй вручну')));
+    await load();
+  } catch (e) { toast(e.message); }
+  finally { b.disabled = false; }
+});
 $('#saveNotice').addEventListener('click', () => act(api('settings', { notice: $('#notice').value }), 'Оголошення збережено'));
 $('#chpw').addEventListener('click', () => {
   const o = $('#op').value, n = $('#np').value;
