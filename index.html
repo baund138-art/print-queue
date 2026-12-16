@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Черга 3D-друку</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Unbounded";src:url(fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";src:url(fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   color-scheme:light dark;
   --bg:light-dark(#ffffff,#111214);
@@ -20,6 +23,7 @@
   --red:light-dark(#b42318,#ff8a80);--red-soft:light-dark(#fdecea,#2d1615);
   --shadow:0 1px 2px light-dark(rgb(16 24 40/.05),rgb(0 0 0/.4)),0 4px 12px light-dark(rgb(16 24 40/.06),rgb(0 0 0/.3));
   --r:8px;
+  --display:"Unbounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
@@ -37,7 +41,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* верхня панель */
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar-in{max-width:1120px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;gap:16px}
-.brand{margin:0;display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;letter-spacing:-.01em;white-space:nowrap}
+.brand{margin:0;display:flex;align-items:center;gap:10px;font:600 15px/1.2 var(--display);letter-spacing:-.01em;white-space:nowrap}
 .mark{width:28px;height:28px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
 .mark svg{width:17px;height:17px;stroke-width:2}
 .intake{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);white-space:nowrap}
@@ -59,14 +63,20 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .col{display:grid;gap:24px}
 .panel{background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .ph{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.ph h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.005em}
+.ph h2{margin:0;font:600 15px/1.3 var(--display);letter-spacing:-.005em}
 .ph .meta{margin-left:auto}
 .meta{color:var(--ink-3);font-size:13px}
 .notice{margin:0;padding:12px 16px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px;border:1px solid color-mix(in srgb,var(--amber) 25%,transparent)}
 .notice:empty{display:none}
 
 /* принтер */
-.panel.pr{background:color-mix(in srgb,var(--accent-soft) 75%,var(--bg));border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+.panel.pr{position:relative;isolation:isolate;overflow:hidden;background:color-mix(in srgb,var(--accent-soft) 75%,var(--bg));border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+/* шари друку: тонкі лінії, що «наростають» від низу панелі, поки принтер працює */
+.panel.pr::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(to top,color-mix(in srgb,var(--accent) 9%,transparent) 0 1px,transparent 1px 6px);-webkit-mask:linear-gradient(to top,#000,transparent 55%);mask:linear-gradient(to top,#000,transparent 55%);animation:layers 2.4s cubic-bezier(.16,1,.3,1) both}
+.panel.pr.idle::before,.panel.pr.wait::before{display:none}
+.panel.pr.wait{background:var(--bg);border-color:var(--line)}
+.panel.pr.wait .ph{border-color:var(--line)}
+@keyframes layers{from{clip-path:inset(100% 0 0 0)}}
 .panel.pr .ph{border-color:color-mix(in srgb,var(--accent) 18%,var(--line))}
 .panel.pr.idle{background:color-mix(in srgb,var(--green-soft) 75%,var(--bg));border-color:color-mix(in srgb,var(--green) 22%,var(--line))}
 .panel.pr.idle .ph{border-color:color-mix(in srgb,var(--green) 18%,var(--line))}
@@ -74,18 +84,21 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .live{position:relative;width:7px;height:7px;border-radius:50%;background:currentColor}
 .live::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;animation:ping 1.8s cubic-bezier(.16,1,.3,1) infinite}
 @keyframes ping{from{transform:scale(1);opacity:.55}to{transform:scale(2.8);opacity:0}}
-.pr-job{margin:0;font-size:22px;font-weight:650;letter-spacing:-.015em;line-height:1.3}
+.pr-job{margin:0;font:600 21px/1.3 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .pr-job + .pr-job{margin-top:2px}
 .pr-sub{margin:4px 0 0;color:var(--ink-2);font-size:14px}
 .cam{margin:14px 0 0}
-.cam img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.cam-f{aspect-ratio:16/9;border-radius:10px;background:#16181d;overflow:hidden}
+.cam img{display:block;width:100%;height:100%;object-fit:contain;transition:opacity .2s}
+.cam img:not([src]){visibility:hidden}
 .cam.off img{opacity:.35}
 .cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cam-bar .meta{flex:1}
 .cam.off .cam-st{color:var(--amber)}
 .counts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);list-style:none}
 .counts li{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--ink-2)}
-.counts b{font-size:17px;font-weight:650;color:var(--ink)}
+.counts b{font-size:17px;font-weight:700;color:var(--ink)}
+.counts:empty{display:none}
 
 /* мої заявки */
 .mine-list{list-style:none;margin:0;padding:0}
@@ -147,6 +160,16 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .say{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:var(--bg-2);font-size:13.5px;color:var(--ink);width:fit-content;max-width:100%}
 .row.me .say{background:var(--bg)}
 .empty{padding:28px 18px;text-align:center;color:var(--ink-3);font-size:14px}
+/* стани з котиком */
+.cs{display:grid;justify-items:center;gap:10px;padding:8px 0 4px;text-align:center}
+.cs .cat{height:96px;width:auto}
+.cs-t{margin:0;font:600 16px/1.35 var(--display);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
+.cs-s{margin:-4px 0 0;font-size:14px;color:var(--ink-2);max-width:34ch;text-wrap:pretty}
+.cs .btn{margin-top:4px}
+.q .cs,#q > .cs{padding:22px 18px 18px}
+#q .cs .cat{height:68px}
+#q .cs-t{font-size:14.5px}
+.cs.oops .cs-t{color:var(--red)}
 .q-foot{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;border-top:1px solid var(--line)}
 .q-foot .meta{flex:1}
 
@@ -168,10 +191,17 @@ textarea{resize:vertical;min-height:84px}
 .help{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink-3)}
 .err{margin:0;font-size:13.5px;color:var(--red)}
 .err:empty{display:none}
-.ok{margin:0;padding:12px 14px;border-radius:var(--r);background:var(--green-soft);color:var(--green);font-size:14px}
+.ok{margin:18px 18px 0;padding:12px 14px;border-radius:var(--r);background:var(--green-soft);color:var(--green);font-size:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.ok .cat{grid-row:span 2;height:78px;width:auto;margin:-4px 0 -6px -2px}
+.ok b{font:600 15px/1.3 var(--display);letter-spacing:-.01em;align-self:end}
+.ok span{align-self:start;line-height:1.45}
+.ok a{color:inherit;font-weight:600}
+#mineBox{scroll-margin-top:72px}
 .ok:empty{display:none}
+.ok + form{padding-top:16px}
 .submit{min-height:44px;font-size:15px}
-.closed{margin:18px 18px 0;padding:12px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber);font-size:14px}
+.closed{margin:18px 18px 0;padding:12px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber);font-size:14px;display:flex;align-items:center;gap:12px}
+.closed .cat{height:46px;width:auto;flex:none}
 .closed:empty{display:none}
 .privacy{margin:0;padding:0 18px 18px;font-size:12.5px;color:var(--ink-3);display:flex;gap:8px;line-height:1.45}
 .privacy svg{margin-top:1px}
@@ -198,6 +228,46 @@ textarea{resize:vertical;min-height:84px}
   .track li{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* котик */
+:root{
+  --cat-line:light-dark(#3b2417,#24140c);
+  --cat-fur:#f39b4b;--cat-stripe:#d16f2c;--cat-cream:#fff0dc;--cat-nose:#e9838a;--cat-ear:#f6b4a2;
+  --cat-blush:rgb(240 110 90/.32);
+  --cat-spool:light-dark(#eef0f5,#d9dde6);--cat-thread:light-dark(#2f4fd8,#6f86ff);
+  --cat-cube-top:#9fb1ff;--cat-cube-l:#4a67e6;--cat-cube-r:#2f4bc4;
+  --cat-zz:var(--ink-3);
+}
+.cat{display:block;overflow:visible}
+.cat-paw,.cat-spool,.cat-tail,.cat-breath,.cat-ear-l,.cat-ear-r,.cat-cube,.cat-z{transform-box:fill-box}
+/* гра з котушкою: лапа б'є, котушка відкочується, хвіст ходить */
+.cat-play .cat-paw{transform-origin:0% 100%;animation:cat-bat 1.7s cubic-bezier(.3,0,.2,1) infinite}
+.cat-play .cat-spool{transform-origin:50% 50%;animation:cat-roll 1.7s cubic-bezier(.3,0,.2,1) infinite}
+.cat-play .cat-yarn{animation:cat-yarn 1.7s ease-in-out infinite}
+.cat-tail{transform-origin:0% 100%;animation:cat-tail 3.2s ease-in-out infinite}
+@keyframes cat-bat{0%,100%{transform:rotate(0)}30%{transform:rotate(-26deg)}46%{transform:rotate(8deg)}60%{transform:rotate(2deg)}}
+@keyframes cat-roll{0%,40%{transform:translateX(0) rotate(0)}62%{transform:translateX(7px) rotate(80deg)}100%{transform:translateX(0) rotate(0)}}
+@keyframes cat-yarn{0%,40%,100%{transform:none}62%{transform:translateX(5px)}}
+@keyframes cat-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
+/* сон: дихає, "z" спливають */
+.cat-sleep .cat-tail{animation:none}
+.cat-breath{transform-origin:50% 100%;animation:cat-breath 3.6s ease-in-out infinite}
+.cat-z{animation:cat-z 3.6s ease-out infinite;opacity:0}
+.cat-z2{animation-delay:1.2s}
+@keyframes cat-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.04)}}
+@keyframes cat-z{0%{opacity:0;transform:translate(-4px,6px)}25%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(4px,-8px)}}
+/* помилка: хвіст опущено, вуха тремтять раз на кілька секунд */
+.cat-oops .cat-tail{animation:none}
+.cat-oops .cat-ear-l,.cat-oops .cat-ear-r{animation:cat-twitch 4s ease-in-out infinite}
+.cat-oops .cat-ear-l{transform-origin:100% 100%}.cat-oops .cat-ear-r{transform-origin:0% 100%;animation-delay:.12s}
+@keyframes cat-twitch{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(3deg)}}
+/* заявку прийнято: котик з'являється, хвіст махає двічі */
+.cat-done{animation:cat-pop .7s cubic-bezier(.16,1,.3,1) both}
+.cat-done .cat-tail{animation:cat-wag .5s ease-in-out .5s 3}
+.cat-done .cat-cube{transform-origin:50% 100%;animation:cat-lift .9s cubic-bezier(.16,1,.3,1) .15s both}
+@keyframes cat-pop{from{opacity:0;transform:translateY(8px) scale(.94)}}
+@keyframes cat-wag{50%{transform:rotate(-14deg)}}
+@keyframes cat-lift{from{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.cat,.cat *{animation:none!important}.cat-z{opacity:1}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
@@ -221,8 +291,8 @@ textarea{resize:vertical;min-height:84px}
 
   <section class="panel pr" id="prPanel" aria-labelledby="pr-h">
     <div class="ph"><h2 id="pr-h">Принтер</h2><span class="meta" id="prBadge"></span></div>
-    <div class="printer"><div id="printer"><p class="meta">Завантажую…</p></div>
-      <div class="cam" id="cam" hidden><img alt="Камера принтера: що зараз друкується" width="640" height="360"><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></div>
+    <div class="printer"><div id="printer"><p class="meta">Завантажую чергу…</p></div>
+      <div class="cam" id="cam" hidden><div class="cam-f"><img alt="Камера принтера: що зараз друкується" width="640" height="360"></div><div class="cam-bar"><span class="cam-st meta" aria-live="polite"></span><button class="btn ghost cam-live" type="button" aria-pressed="false">Дивитися наживо</button></div></div>
       <ul class="counts" id="counts"></ul></div>
   </section>
 
@@ -233,7 +303,7 @@ textarea{resize:vertical;min-height:84px}
 
   <section class="panel" aria-labelledby="qh">
     <div class="ph"><h2 id="qh">Черга</h2><span class="meta" id="qcount"></span></div>
-    <div id="q"><p class="empty">Завантажую чергу…</p></div>
+    <div id="q"><p class="empty">Ще хвилинку…</p></div>
     <div class="q-foot"><span class="meta" id="upd"></span><button class="btn ghost" id="rf" type="button"><svg class="i"><use href="#i-refresh"/></svg>Оновити</button></div>
   </section>
 </div>
@@ -242,6 +312,7 @@ textarea{resize:vertical;min-height:84px}
   <section class="panel" aria-labelledby="fh">
     <div class="ph"><h2 id="fh">Нова заявка</h2></div>
     <p class="closed" id="closed" role="status"></p>
+    <div class="ok" id="ok" role="status"></div>
     <form id="f" novalidate><fieldset id="fs">
       <div class="f"><label for="name">Твоє ім'я</label><input id="name" maxlength="60" autocomplete="name" required></div>
       <div class="f"><label for="phone">Телефон для WhatsApp <span class="opt">· необов'язково</span></label>
@@ -257,7 +328,6 @@ textarea{resize:vertical;min-height:84px}
       <div class="f"><label for="note">Коментар</label><textarea id="note" rows="3" maxlength="800" placeholder="Розміри, для чого деталь, побажання. Немає моделі — опиши, що потрібно."></textarea></div>
       <p class="err" id="err" role="alert"></p>
       <button class="btn pri submit" id="go" type="submit">Надіслати заявку</button>
-      <p class="ok" id="ok" role="status"></p>
     </fieldset></form>
     <p class="privacy"><svg class="i"><use href="#i-lock"/></svg>Телефон, посилання й коментар бачить лише той, хто друкує. У черзі видно тільки ім'я і що друкується.</p>
   </section>
@@ -324,6 +394,90 @@ function camera(box) {
     }
   };
 }
+// Котик-маскот черги. Малюється вбудованим SVG, щоб анімувати лапу, хвіст і котушку.
+// Пози: play (завантаження), sleep (порожньо, прийом закрито), oops (помилка), done (заявку прийнято).
+const CAT = (() => {
+  const L = 'var(--cat-line)', F = 'var(--cat-fur)', D = 'var(--cat-stripe)', C = 'var(--cat-cream)', N = 'var(--cat-nose)';
+  const EYES = {
+    open: `<ellipse cx="48" cy="41" rx="3.6" ry="4.6" fill="${L}"/><ellipse cx="72" cy="41" rx="3.6" ry="4.6" fill="${L}"/><circle cx="49.3" cy="39.2" r="1.3" fill="#fff"/><circle cx="73.3" cy="39.2" r="1.3" fill="#fff"/>`,
+    look: `<ellipse cx="49.5" cy="41" rx="3.6" ry="4.6" fill="${L}"/><ellipse cx="73.5" cy="41" rx="3.6" ry="4.6" fill="${L}"/><circle cx="51" cy="39.2" r="1.3" fill="#fff"/><circle cx="75" cy="39.2" r="1.3" fill="#fff"/>`,
+    happy: `<path d="M43.5 42.5Q48 36.5 52.5 42.5M67.5 42.5Q72 36.5 76.5 42.5" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`,
+    sleep: `<path d="M43.5 41Q48 45.5 52.5 41M67.5 41Q72 45.5 76.5 41" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`,
+    worry: `<ellipse cx="48" cy="42" rx="3.4" ry="4.3" fill="${L}"/><ellipse cx="72" cy="42" rx="3.4" ry="4.3" fill="${L}"/><circle cx="49.1" cy="40.4" r="1.2" fill="#fff"/><circle cx="73.1" cy="40.4" r="1.2" fill="#fff"/><path d="M42 34.5 51 31.5M78 34.5 69 31.5" fill="none" stroke="${L}" stroke-width="2.2" stroke-linecap="round"/>`
+  };
+  const MOUTH = {
+    smile: `<path d="M60 50.5c0 2.6-3 4.4-5.2 2.8M60 50.5c0 2.6 3 4.4 5.2 2.8" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/>`,
+    open: `<path d="M60 50.5c0 2.6-3 4.4-5.2 2.8M60 50.5c0 2.6 3 4.4 5.2 2.8" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/><path d="M56.5 54.2q3.5 4.6 7 0" fill="${N}" stroke="${L}" stroke-width="1.5" stroke-linejoin="round"/>`,
+    wavy: `<path d="M55 54.5q1.7-1.6 3.3 0t3.4 0 3.3 0" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/>`
+  };
+  // Голова з центром у (60, 40): вуха, смужки, мордочка, очі, ніс, вуса.
+  const head = (eyes, mouth) => `<g class="cat-head">
+    <path class="cat-ear-l" d="M32 34 29 10q0-4 4-2l20 13Z" fill="${F}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M34.5 27.5 33 14.5l11.5 7.5Z" fill="var(--cat-ear)"/>
+    <path class="cat-ear-r" d="M88 34 91 10q0-4-4-2L67 21Z" fill="${F}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M85.5 27.5 87 14.5l-11.5 7.5Z" fill="var(--cat-ear)"/>
+    <path d="M60 18c20 0 32 10 32 24S78 64 60 64 28 56 28 42s12-24 32-24Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
+    <path d="M54 22.5 55.6 29M60 21.5V29M66 22.5 64.4 29" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M29.5 38h6M29.8 44h5M90.5 38h-6M90.2 44h-5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="60" cy="51" rx="12.5" ry="8.5" fill="${C}"/>
+    <ellipse cx="41.5" cy="51" rx="4.2" ry="2.5" fill="var(--cat-blush)"/><ellipse cx="78.5" cy="51" rx="4.2" ry="2.5" fill="var(--cat-blush)"/>
+    ${EYES[eyes]}
+    <path d="M57 47.2h6l-3 3.3Z" fill="${N}" stroke="${N}" stroke-width="1.6" stroke-linejoin="round"/>
+    ${MOUTH[mouth]}
+    <path d="M45 49.5 31 47.5M45 52.5 31.5 54.5M75 49.5l14-2M75 52.5l13.5 2" stroke="${L}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+  </g>`;
+  // Тулуб сидячого котика (спершу хвіст, бо він позаду).
+  const tail = `<g class="cat-tail"><path d="M84 101c17 3 25-10 19-25-3-7-10-6-8 1" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M84 101c17 3 25-10 19-25-3-7-10-6-8 1" fill="none" stroke="${F}" stroke-width="6.5" stroke-linecap="round"/><path d="M101.5 88.5l5 1.5M103.5 80l4.5-1" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+  const body = `<path d="M60 56c20 0 28 22 28 36 0 12-10 16-28 16s-28-4-28-16c0-14 8-36 28-36Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
+    <path d="M60 70c9 0 13 12 13 25 0 8-5 11-13 11s-13-3-13-11c0-13 4-25 13-25Z" fill="${C}"/>
+    <path d="M35.5 84.5l6 1.5M34.5 93l6.5.5M84.5 84.5l-6 1.5M85.5 93l-6.5.5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>`;
+  const paw = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5.2" fill="${C}" stroke="${L}" stroke-width="2.5"/><path d="M${x - 2.5} ${y + 1.5}v3M${x + 2.5} ${y + 1.5}v3" stroke="${L}" stroke-width="1.4" stroke-linecap="round"/>`;
+  // Котушка філаменту, вигляд збоку.
+  const spool = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--cat-spool)" stroke="${L}" stroke-width="2.5"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * .74}" fill="var(--cat-thread)"/>
+    <path d="M${cx - r * .55} ${cy - r * .2}a${r * .58} ${r * .58} 0 0 1 ${r * .5} -${r * .38}M${cx + r * .52} ${cy + r * .26}a${r * .58} ${r * .58} 0 0 1 -${r * .46} ${r * .36}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * .3}" fill="var(--cat-spool)" stroke="${L}" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r * .1}" fill="${L}"/>`;
+  const POSES = {
+    play: () => `<svg viewBox="0 0 172 114">
+      <path class="cat-yarn" d="M150 109c-16 3-20-4-34-1s-20 3-30 1" fill="none" stroke="var(--cat-thread)" stroke-width="2.2" stroke-linecap="round"/>
+      ${tail}${body}${paw(49, 105)}
+      <g class="cat-paw"><path d="M80 80c8-3 14-9 18-15" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round"/><path d="M80 80c8-3 14-9 18-15" fill="none" stroke="${F}" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="99.5" cy="63.5" rx="6.4" ry="5.6" fill="${C}" stroke="${L}" stroke-width="2.5"/></g>
+      ${head('look', 'open')}
+      <g class="cat-spool">${spool(146, 92, 17)}</g>
+    </svg>`,
+    sleep: () => `<svg viewBox="0 0 156 104">
+      <g class="cat-z"><path d="M104 30h8l-8 9h8" fill="none" stroke="var(--cat-zz)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="cat-z cat-z2"><path d="M117 12h11l-11 12h11" fill="none" stroke="var(--cat-zz)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="cat-breath"><path d="M30 90c-5-24 16-42 52-42s52 15 52 32c0 12-12 16-52 16-36 0-50 0-52-6Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
+      <path d="M80 50q3 8-1 15M95 50q3 8-1 15M110 55q2 7-2 13" fill="none" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/></g>
+      <path d="M128 86c-3 14-58 16-78 8" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M128 86c-3 14-58 16-78 8" fill="none" stroke="${F}" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M92 99.5l1-5M104 98.5l1.5-5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>
+      <g transform="translate(46 64) rotate(-9) scale(.86) translate(-60 -40)">${head('sleep', 'smile')}</g>
+      ${paw(66, 95)}
+    </svg>`,
+    oops: () => `<svg viewBox="0 0 140 114">
+      ${tail}${body}${paw(49, 105)}${paw(71, 105)}
+      <path d="M33 79c16 9 40-6 56 5M32.5 92c18-8 38 8 56-1" fill="none" stroke="var(--cat-thread)" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="cat-ears-down">${head('worry', 'wavy')}</g>
+      <path d="M38 27c-13-6-13-19-2-17 7 1 6 9 1 12M88 91c10 4 16 12 26 14" fill="none" stroke="var(--cat-thread)" stroke-width="2.4" stroke-linecap="round"/>
+      <g transform="rotate(-18 124 103)">${spool(124, 103, 9)}</g>
+    </svg>`,
+    done: () => `<svg viewBox="0 0 124 114">
+      ${tail}${body}
+      ${head('happy', 'open')}
+      <g class="cat-cube"><path d="M60 78l13 6.5-13 6.5-13-6.5Z" fill="var(--cat-cube-top)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M47 84.5 60 91v14l-13-6.5Z" fill="var(--cat-cube-l)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M60 91l13-6.5v14L60 105Z" fill="var(--cat-cube-r)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M47.8 88.4 60 94.5m-12.2.4 12.2 6.1M72.2 88.4 60 94.5m12.2.4L60 101" stroke="#fff" stroke-opacity=".38" stroke-width="1.1"/></g>
+      ${paw(45, 102)}${paw(75, 102)}
+    </svg>`
+  };
+  return (pose, cls) => POSES[pose]().replace('<svg ', `<svg class="cat cat-${pose}${cls ? ' ' + cls : ''}" aria-hidden="true" focusable="false" `);
+})();
+
+// Блок стану з котиком: поза, заголовок, підпис і, за потреби, кнопка.
+const catState = (pose, title, sub, btn, cls) => `<div class="cs ${cls || ''}">${CAT(pose)}<p class="cs-t">${title}</p>${sub ? `<p class="cs-s">${sub}</p>` : ''}${btn || ''}</div>`;
 const cam = camera($('#cam'));
 const mineIds = () => new Set(mine.map(s => Number(s.split(':')[0])));
 const qty = x => x.qty > 1 ? ` <span class="qx">×${x.qty}</span>` : '';
@@ -344,12 +498,13 @@ function render(data) {
   const ready = all.filter(x => x.status === 'Готово');
 
   // Принтер
+  $('#prPanel').classList.remove('wait');
   $('#prPanel').classList.toggle('idle', !printing.length);
   $('#prBadge').innerHTML = printing.length ? '<span class="badge b-print"><span class="live"></span>Друкує</span>' : '<span class="badge b-ready">Вільний</span>';
   $('#printer').innerHTML = (printing.length
     ? printing.map(x => `<p class="pr-job">${esc(x.what)}${qty(x)}${my.has(x.id) ? ' <span class="badge b-me">твоя</span>' : ''}</p>`).join('')
       + `<p class="pr-sub">${esc(printing.map(x => x.name).join(', '))}${printing.length === 1 && printing[0].eta ? ' · готово ~' + esc(printing[0].eta) : ''}</p>`
-    : `<p class="pr-job">Принтер відпочиває</p><p class="pr-sub">${waiting.length ? 'Скоро візьмуся за наступну заявку з черги.' : 'Залиш заявку, і він візьметься за неї першою.'}</p>`);
+    : `<p class="pr-job">Принтер відпочиває</p><p class="pr-sub">${waiting.length ? 'Скоро візьмуся за наступну заявку з черги.' : data.open === false ? 'Нові заявки зараз не приймаються.' : 'Залиш заявку, і він візьметься за неї першою.'}</p>`);
   cam.set(printing.length ? (data.cam || CAM_DEFAULT) : '');
   loaded = true;
   $('#counts').innerHTML = `<li><b>${waiting.length}</b>у черзі</li><li><b>${data.pending || 0}</b>на розгляді</li><li><b>${ready.length}</b>${pl(ready.length, 'чекає видачі', 'чекають видачі', 'чекають видачі')}</li>`;
@@ -377,7 +532,9 @@ function render(data) {
     + (x.reply ? `<p class="say">${esc(x.reply)}</p>` : '') + `</div></li>`;
   let h = '';
   if (printing.length) h += '<h3 class="grp">Зараз на принтері</h3><ul class="q">' + printing.map(x => row(x, ic('layers'), 'printing')).join('') + '</ul>';
-  h += '<h3 class="grp">Чекають у черзі</h3>' + (waiting.length ? '<ul class="q">' + waiting.map((x, i) => row(x, i + 1, '')).join('') + '</ul>' : '<p class="empty">У черзі нікого. Саме час щось замовити.</p>');
+  // Порожня черга: котик спить, але коли прийом закрито, він уже спить у формі, тож тут лише текст.
+  h += waiting.length ? '<h3 class="grp">Чекають у черзі</h3><ul class="q">' + waiting.map((x, i) => row(x, i + 1, '')).join('') + '</ul>'
+    : data.open === false ? '<p class="empty">У черзі нікого.</p>' : catState('sleep', 'У черзі нікого', 'Саме час щось замовити.');
   if (ready.length) h += '<h3 class="grp">Готово, можна забирати</h3><ul class="q">' + ready.map(x => row(x, ic('check'), 'ready')).join('') + '</ul>';
   $('#q').innerHTML = h;
   $('#qcount').textContent = waiting.length ? waiting.length + ' ' + pl(waiting.length, 'заявка', 'заявки', 'заявок') + ' в черзі' : '';
@@ -388,7 +545,7 @@ function render(data) {
   $('#intake').classList.toggle('off', closed);
   const tf = $('.to-form'); tf.classList.toggle('pri', !closed); tf.classList.toggle('is-closed', closed);
   tf.innerHTML = closed ? 'Прийом закрито' : ic('plus') + 'Нова заявка';
-  $('#closed').textContent = closed ? (data.notice || 'Прийом заявок тимчасово закрито: принтер бере перерву. Черга при цьому працює.') : '';
+  $('#closed').innerHTML = closed ? CAT('sleep') + `<span>${esc(data.notice || 'Прийом заявок тимчасово закрито: принтер бере перерву. Черга при цьому працює.')}</span>` : '';
   $('#notice').textContent = !closed ? (data.notice || '') : '';
   $('#fs').disabled = closed;
   if (flash) { const el = document.getElementById('m' + flash); if (el) el.classList.add('fl'); flash = null; }
@@ -396,7 +553,13 @@ function render(data) {
 
 async function load() {
   try { render(await getQueue()); }
-  catch (e) { $('#q').innerHTML = '<p class="empty">Не вдалося завантажити чергу. <button class="btn ghost" type="button" id="again">Спробувати ще раз</button></p>'; if (!loaded) $('#printer').innerHTML = '<p class="meta">Немає зв’язку з чергою.</p>'; }
+  catch (e) {
+    const again = '<button class="btn" type="button" id="again">' + ic('refresh') + 'Спробувати ще раз</button>';
+    if (!loaded) {
+      $('#printer').innerHTML = catState('oops', 'Немає зв’язку з чергою', 'Перевір інтернет і спробуй ще раз. Заявки нікуди не зникли.', again, 'oops');
+      $('#q').innerHTML = '<p class="empty">Черга з’явиться, щойно повернеться зв’язок.</p>';
+    } else $('#q').innerHTML = catState('oops', 'Не вдалося оновити чергу', 'Перевір інтернет і спробуй ще раз.', again, 'oops');
+  }
 }
 
 function fieldErr(id, msg) { $('#err').textContent = msg; const el = $('#' + id); el.setAttribute('aria-invalid', 'true'); el.focus(); }
@@ -417,11 +580,11 @@ $('#f').addEventListener('submit', async e => {
     const res = await post(d);
     mine.push(res.id + ':' + res.key); mine = mine.slice(-30); store.set('pq-mine2', mine); store.set('pq-name', d.name); store.set('pq-phone', d.phone);
     flash = res.id;
-    $('#ok').textContent = `Заявку №${res.id} надіслано. Вона стане в чергу після перевірки, а стан видно в блоці «Мої заявки».`;
+    $('#ok').innerHTML = `${CAT('done')}<b>Заявку №${res.id} надіслано</b><span>Вона стане в чергу після перевірки, а стан видно в блоці <a href="#mineBox">«Мої заявки»</a>.</span>`;
     for (const k of ['what', 'link', 'color', 'note', 'due']) $('#' + k).value = '';
     $('#qty').value = 1;
     await load();
-    if (matchMedia('(max-width:900px)').matches) $('#mineBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (matchMedia('(max-width:900px)').matches) $('#ok').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
     $('#err').textContent = (err && err.message ? err.message : 'Не вдалося надіслати.') + ' Спробуй ще раз.';
   } finally {
@@ -435,6 +598,9 @@ document.addEventListener('click', e => {
   if (t.id === 'rf' || t.id === 'again') load();
   if (t.dataset.hide) { mine = mine.filter(s => s.split(':')[0] !== t.dataset.hide); store.set('pq-mine2', mine); load(); }
 });
+// Поки черга вантажиться, котик грається котушкою.
+$('#prPanel').classList.add('wait');
+$('#printer').innerHTML = catState('play', 'Завантажую чергу…');
 $('#name').value = store.get('pq-name', '');
 $('#phone').value = store.get('pq-phone', '');
 load();
