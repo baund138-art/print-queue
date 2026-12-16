@@ -9,6 +9,7 @@
   /snapshot.jpg  останній кадр
   /stream.mjpg   живе відео (MJPEG), обмежена кількість глядачів
   /status        {"online": ..., "printing": ..., "live": ...}
+  /log           останні події ретранслятора
 
 Налаштування через змінні середовища:
   PRINTER_IP   IP принтера (якщо не задано, шукає принтер у мережі сам)
@@ -17,8 +18,13 @@
   MAX_LIVE     максимум одночасних глядачів живого відео (типово 4)
   LIVE_FPS     кадрів за секунду для живого відео (типово 8)
   IDLE_SECONDS через скільки секунд без глядачів звільнити камеру (типово 30)
+  CAM_KEY      ключ журналу камери з адмінки (без нього журнал лише локальний)
+  API_URL      адреса бекенду черги (Apps Script)
+  STATE_DIR    де зберігати локальний журнал (типово /var/lib/printcam)
+  HEARTBEAT    як часто, у секундах, повідомляти бекенд, що ретранслятор живий (типово 300)
 """
 import asyncio
+import collections
 import json
 import logging
 import os
@@ -34,6 +40,10 @@ PORT = int(os.environ.get("PORT", "8090"))
 MAX_LIVE = int(os.environ.get("MAX_LIVE", "4"))
 LIVE_FPS = float(os.environ.get("LIVE_FPS", "8"))
 IDLE_SECONDS = float(os.environ.get("IDLE_SECONDS", "30"))
+CAM_KEY = os.environ.get("CAM_KEY", "").strip()
+API_URL = os.environ.get("API_URL", "https://script.google.com/macros/s/AKfycbzCwJS3dDuCb20HoOeLrvznxOFua8zv6PMqlUFDDQFQoE82m1WwPWs4XzkehNoK3abi/exec")
+STATE_DIR = os.environ.get("STATE_DIR", "/var/lib/printcam")
+HEARTBEAT = float(os.environ.get("HEARTBEAT", "300"))
 SDCP_PORT = 3030
 DISCOVERY_PORT = 3000
 
@@ -98,16 +108,91 @@ class Camera:
         self.live_viewers = 0
         self.pending: dict[str, asyncio.Future] = {}
         self.stream_task: asyncio.Task | None = None
+        self.events = collections.deque(maxlen=300)   # локальний журнал
+        self.unsent: list[dict] = []                   # ще не відправлені на бекенд
+        self.push_now = asyncio.Event()
+        self._load_events()
+
+    # ---------- журнал ----------
+    def _events_file(self):
+        return os.path.join(STATE_DIR, "events.json")
+
+    def _load_events(self):
+        try:
+            with open(self._events_file(), encoding="utf-8") as f:
+                saved = json.load(f)
+            self.events.extend(saved.get("events", []))
+            self.unsent = saved.get("unsent", [])[-200:]
+        except (OSError, ValueError):
+            pass
+
+    def _save_events(self):
+        try:
+            os.makedirs(STATE_DIR, exist_ok=True)
+            tmp = self._events_file() + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"events": list(self.events), "unsent": self.unsent}, f, ensure_ascii=False)
+            os.replace(tmp, self._events_file())
+        except OSError as e:
+            log.warning("cannot save events: %s", e)
+
+    def event(self, kind, msg=""):
+        e = {"t": int(time.time() * 1000), "type": kind, "msg": str(msg)[:200]}
+        log.info("event %s %s", kind, msg)
+        self.events.append(e)
+        self.unsent.append(e)
+        self.unsent = self.unsent[-200:]
+        self._save_events()
+        self.push_now.set()
+
+    async def pusher(self):
+        """Раз на HEARTBEAT секунд і після кожної події повідомляє бекенд черги."""
+        if not CAM_KEY:
+            log.info("CAM_KEY not set: camera log stays local")
+            return
+        while True:
+            try:
+                await asyncio.wait_for(self.push_now.wait(), HEARTBEAT)
+            except asyncio.TimeoutError:
+                pass
+            self.push_now.clear()
+            await asyncio.sleep(2)  # зібрати кілька подій в один запит
+            batch = self.unsent[:50]
+            body = json.dumps({"action": "camlog", "camKey": CAM_KEY, "online": self.online,
+                               "printing": self.printing, "events": batch})
+            try:
+                async with self.session.post(API_URL, data=body, headers={"Content-Type": "text/plain"},
+                                             timeout=ClientTimeout(total=30)) as r:
+                    res = json.loads(await r.text())
+                if res.get("ok"):
+                    self.unsent = self.unsent[len(batch):]
+                    self._save_events()
+                    if self.unsent:
+                        self.push_now.set()
+                else:
+                    log.warning("camera log rejected: %s", res.get("error"))
+                    await asyncio.sleep(60)
+            except Exception as e:  # немає інтернету тощо: спробуємо пізніше, події не губляться
+                log.warning("camera log push failed: %s", e)
+                await asyncio.sleep(30)
 
     # ---------- SDCP ----------
     async def run(self):
         """Тримає WebSocket до принтера, перепідключається при обриві."""
         self.session = ClientSession(timeout=ClientTimeout(total=None, sock_connect=5))
+        self.event("relay_start", f"принтер {self.ip or 'шукаю в мережі'}")
+        asyncio.create_task(self.pusher())
+        reason = ""
         while True:
             try:
                 await self._connect_once()
+                reason = "з'єднання закрито"
             except Exception as e:  # мережа, принтер вимкнений тощо
                 log.warning("printer connection: %s", e)
+                reason = str(e) or e.__class__.__name__
+            if self.online:
+                self.online = self.printing = False
+                self.event("printer_offline", reason)
             self.online = False
             self.ws = None
             await self._stop_stream()
@@ -122,6 +207,7 @@ class Camera:
         async with self.session.ws_connect(f"ws://{self.ip}:{SDCP_PORT}/websocket", heartbeat=None) as ws:
             self.ws = ws
             self.online = True
+            self.event("printer_online", f"{name}, {self.ip}")
             pinger = asyncio.create_task(self._ping())
             await self.request(0, {}, wait=False)  # попросити статус
             try:
@@ -185,18 +271,24 @@ class Camera:
             self.stream_task = asyncio.create_task(self._stream())
 
     async def _stream(self):
+        started = False
         try:
             res = await self.request(386, {"Enable": 1})
             ack = res.get("Ack", 0)
             if ack not in (0, None):
                 reason = {1: "stream limit reached (slicer/app watching?)", 2: "no camera"}.get(ack, f"ack {ack}")
                 log.warning("camera refused: %s", reason)
+                last = self.events[-1]["type"] if self.events else ""
+                if last != "camera_refused":
+                    self.event("camera_refused", reason)
                 await asyncio.sleep(5)
                 return
             url = res.get("VideoUrl") or f"http://{self.ip}:3031/video"
             if not url.startswith("http"):
                 url = "http://" + url
             log.info("camera on: %s", url)
+            self.event("camera_on", "")
+            started = True
             async with self.session.get(url, timeout=ClientTimeout(total=None, sock_read=10)) as r:
                 buf = b""
                 async for chunk in r.content.iter_any():
@@ -220,6 +312,7 @@ class Camera:
             raise
         except Exception as e:
             log.warning("camera stream: %s", e)
+            self.event("camera_error", str(e) or e.__class__.__name__)
             await asyncio.sleep(3)
         finally:
             try:
@@ -227,6 +320,8 @@ class Camera:
                 log.info("camera released")
             except Exception:
                 pass
+            if started:
+                self.event("camera_off", "")
 
     async def _publish(self, jpg):
         async with self.new_frame:
@@ -301,7 +396,13 @@ async def stream(request):
 
 async def status(request):
     return cors(web.json_response({"online": cam.online, "printing": cam.printing,
-                                   "live": cam.live_viewers, "maxLive": MAX_LIVE}))
+                                   "live": cam.live_viewers, "maxLive": MAX_LIVE,
+                                   "lastFrame": int(time.time() - (time.monotonic() - cam.frame_at)) if cam.frame else None,
+                                   "logToBackend": bool(CAM_KEY)}))
+
+
+async def events(request):
+    return cors(web.json_response({"events": list(cam.events)[-100:][::-1]}))
 
 
 async def start_bg(app):
@@ -322,6 +423,7 @@ def main():
     app.router.add_get("/snapshot.jpg", snapshot)
     app.router.add_get("/stream.mjpg", stream)
     app.router.add_get("/status", status)
+    app.router.add_get("/log", events)
     app.on_startup.append(start_bg)
     app.on_cleanup.append(stop_bg)
     web.run_app(app, host=BIND, port=PORT, access_log=None)
