@@ -2,6 +2,7 @@
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Черга 3D-друку</title>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="cat-loading.webp" as="image" type="image/webp">
 <style>
 @font-face{font-family:"Unbounded";src:url(fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Unbounded";src:url(fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -162,12 +163,12 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .empty{padding:28px 18px;text-align:center;color:var(--ink-3);font-size:14px}
 /* стани з котиком */
 .cs{display:grid;justify-items:center;gap:10px;padding:8px 0 4px;text-align:center}
-.cs .cat{height:96px;width:auto}
+.cs .cat{height:124px;width:auto}
 .cs-t{margin:0;font:600 16px/1.35 var(--display);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
 .cs-s{margin:-4px 0 0;font-size:14px;color:var(--ink-2);max-width:34ch;text-wrap:pretty}
 .cs .btn{margin-top:4px}
 .q .cs,#q > .cs{padding:22px 18px 18px}
-#q .cs .cat{height:68px}
+#q .cs .cat{height:96px}
 #q .cs-t{font-size:14.5px}
 .cs.oops .cs-t{color:var(--red)}
 .q-foot{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;border-top:1px solid var(--line)}
@@ -192,7 +193,10 @@ textarea{resize:vertical;min-height:84px}
 .err{margin:0;font-size:13.5px;color:var(--red)}
 .err:empty{display:none}
 .ok{margin:18px 18px 0;padding:12px 14px;border-radius:var(--r);background:var(--green-soft);color:var(--green);font-size:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
-.ok .cat{grid-row:span 2;height:78px;width:auto;margin:-4px 0 -6px -2px}
+.ok .cat{grid-row:span 2;height:92px;width:auto;margin:-4px 0 -6px -2px}
+.ok.hi{background:var(--accent-soft);color:var(--ink-2)}
+.ok.hi b{color:var(--ink)}
+.ok.hi[hidden]{display:none}
 .ok b{font:600 15px/1.3 var(--display);letter-spacing:-.01em;align-self:end}
 .ok span{align-self:start;line-height:1.45}
 .ok a{color:inherit;font-weight:600}
@@ -201,7 +205,8 @@ textarea{resize:vertical;min-height:84px}
 .ok + form{padding-top:16px}
 .submit{min-height:44px;font-size:15px}
 .closed{margin:18px 18px 0;padding:12px 14px;border-radius:var(--r);background:var(--amber-soft);color:var(--amber);font-size:14px;display:flex;align-items:center;gap:12px}
-.closed .cat{height:46px;width:auto;flex:none}
+.closed .cat{height:84px;width:auto;flex:none;margin:-4px 0}
+.closed b{display:block;font:600 15px/1.3 var(--display);letter-spacing:-.01em;margin-bottom:2px}
 .closed:empty{display:none}
 .privacy{margin:0;padding:0 18px 18px;font-size:12.5px;color:var(--ink-3);display:flex;gap:8px;line-height:1.45}
 .privacy svg{margin-top:1px}
@@ -228,46 +233,20 @@ textarea{resize:vertical;min-height:84px}
   .track li{font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* котик */
-:root{
-  --cat-line:light-dark(#3b2417,#24140c);
-  --cat-fur:#f39b4b;--cat-stripe:#d16f2c;--cat-cream:#fff0dc;--cat-nose:#e9838a;--cat-ear:#f6b4a2;
-  --cat-blush:rgb(240 110 90/.32);
-  --cat-spool:light-dark(#eef0f5,#d9dde6);--cat-thread:light-dark(#2f4fd8,#6f86ff);
-  --cat-cube-top:#9fb1ff;--cat-cube-l:#4a67e6;--cat-cube-r:#2f4bc4;
-  --cat-zz:var(--ink-3);
-}
-.cat{display:block;overflow:visible}
-.cat-paw,.cat-spool,.cat-tail,.cat-breath,.cat-ear-l,.cat-ear-r,.cat-cube,.cat-z{transform-box:fill-box}
-/* гра з котушкою: лапа б'є, котушка відкочується, хвіст ходить */
-.cat-play .cat-paw{transform-origin:0% 100%;animation:cat-bat 1.7s cubic-bezier(.3,0,.2,1) infinite}
-.cat-play .cat-spool{transform-origin:50% 50%;animation:cat-roll 1.7s cubic-bezier(.3,0,.2,1) infinite}
-.cat-play .cat-yarn{animation:cat-yarn 1.7s ease-in-out infinite}
-.cat-tail{transform-origin:0% 100%;animation:cat-tail 3.2s ease-in-out infinite}
-@keyframes cat-bat{0%,100%{transform:rotate(0)}30%{transform:rotate(-26deg)}46%{transform:rotate(8deg)}60%{transform:rotate(2deg)}}
-@keyframes cat-roll{0%,40%{transform:translateX(0) rotate(0)}62%{transform:translateX(7px) rotate(80deg)}100%{transform:translateX(0) rotate(0)}}
-@keyframes cat-yarn{0%,40%,100%{transform:none}62%{transform:translateX(5px)}}
-@keyframes cat-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
-/* сон: дихає, "z" спливають */
-.cat-sleep .cat-tail{animation:none}
-.cat-breath{transform-origin:50% 100%;animation:cat-breath 3.6s ease-in-out infinite}
-.cat-z{animation:cat-z 3.6s ease-out infinite;opacity:0}
-.cat-z2{animation-delay:1.2s}
-@keyframes cat-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.04)}}
-@keyframes cat-z{0%{opacity:0;transform:translate(-4px,6px)}25%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(4px,-8px)}}
-/* помилка: хвіст опущено, вуха тремтять раз на кілька секунд */
-.cat-oops .cat-tail{animation:none}
-.cat-oops .cat-ear-l,.cat-oops .cat-ear-r{animation:cat-twitch 4s ease-in-out infinite}
-.cat-oops .cat-ear-l{transform-origin:100% 100%}.cat-oops .cat-ear-r{transform-origin:0% 100%;animation-delay:.12s}
-@keyframes cat-twitch{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}94%{transform:rotate(3deg)}}
-/* заявку прийнято: котик з'являється, хвіст махає двічі */
-.cat-done{animation:cat-pop .7s cubic-bezier(.16,1,.3,1) both}
-.cat-done .cat-tail{animation:cat-wag .5s ease-in-out .5s 3}
-.cat-done .cat-cube{transform-origin:50% 100%;animation:cat-lift .9s cubic-bezier(.16,1,.3,1) .15s both}
+/* котик-пожежник (ілюстрації Данила, cat-*.webp) */
+.cat{display:block;height:auto;max-width:100%;user-select:none;-webkit-user-drag:none}
+.cat-loading{animation:cat-slide 1.4s ease-in-out infinite alternate}
+.cat-empty{transform-origin:50% 100%;animation:cat-breath 3.6s ease-in-out infinite}
+.cat-vacation{transform-origin:50% 30%;animation:cat-sway 5s ease-in-out infinite}
+.cat-done{animation:cat-pop .7s cubic-bezier(.16,1,.3,1) both,cat-hop .45s ease-out .7s 2}
+.cat-hello{transform-origin:50% 100%;animation:cat-pop .6s cubic-bezier(.16,1,.3,1) both,cat-wave .9s ease-in-out .6s 2}
+@keyframes cat-slide{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+@keyframes cat-breath{50%{transform:scale(1.008,1.025)}}
+@keyframes cat-sway{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
 @keyframes cat-pop{from{opacity:0;transform:translateY(8px) scale(.94)}}
-@keyframes cat-wag{50%{transform:rotate(-14deg)}}
-@keyframes cat-lift{from{transform:translateY(5px)}}
-@media (prefers-reduced-motion:reduce){.cat,.cat *{animation:none!important}.cat-z{opacity:1}}
+@keyframes cat-hop{50%{transform:translateY(-6px)}}
+@keyframes cat-wave{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.cat{animation:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
@@ -312,6 +291,7 @@ textarea{resize:vertical;min-height:84px}
   <section class="panel" aria-labelledby="fh">
     <div class="ph"><h2 id="fh">Нова заявка</h2></div>
     <p class="closed" id="closed" role="status"></p>
+    <div class="ok hi" id="hi" hidden></div>
     <div class="ok" id="ok" role="status"></div>
     <form id="f" novalidate><fieldset id="fs">
       <div class="f"><label for="name">Твоє ім'я</label><input id="name" maxlength="60" autocomplete="name" required></div>
@@ -394,87 +374,10 @@ function camera(box) {
     }
   };
 }
-// Котик-маскот черги. Малюється вбудованим SVG, щоб анімувати лапу, хвіст і котушку.
-// Пози: play (завантаження), sleep (порожньо, прийом закрито), oops (помилка), done (заявку прийнято).
-const CAT = (() => {
-  const L = 'var(--cat-line)', F = 'var(--cat-fur)', D = 'var(--cat-stripe)', C = 'var(--cat-cream)', N = 'var(--cat-nose)';
-  const EYES = {
-    open: `<ellipse cx="48" cy="41" rx="3.6" ry="4.6" fill="${L}"/><ellipse cx="72" cy="41" rx="3.6" ry="4.6" fill="${L}"/><circle cx="49.3" cy="39.2" r="1.3" fill="#fff"/><circle cx="73.3" cy="39.2" r="1.3" fill="#fff"/>`,
-    look: `<ellipse cx="49.5" cy="41" rx="3.6" ry="4.6" fill="${L}"/><ellipse cx="73.5" cy="41" rx="3.6" ry="4.6" fill="${L}"/><circle cx="51" cy="39.2" r="1.3" fill="#fff"/><circle cx="75" cy="39.2" r="1.3" fill="#fff"/>`,
-    happy: `<path d="M43.5 42.5Q48 36.5 52.5 42.5M67.5 42.5Q72 36.5 76.5 42.5" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`,
-    sleep: `<path d="M43.5 41Q48 45.5 52.5 41M67.5 41Q72 45.5 76.5 41" fill="none" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`,
-    worry: `<ellipse cx="48" cy="42" rx="3.4" ry="4.3" fill="${L}"/><ellipse cx="72" cy="42" rx="3.4" ry="4.3" fill="${L}"/><circle cx="49.1" cy="40.4" r="1.2" fill="#fff"/><circle cx="73.1" cy="40.4" r="1.2" fill="#fff"/><path d="M42 34.5 51 31.5M78 34.5 69 31.5" fill="none" stroke="${L}" stroke-width="2.2" stroke-linecap="round"/>`
-  };
-  const MOUTH = {
-    smile: `<path d="M60 50.5c0 2.6-3 4.4-5.2 2.8M60 50.5c0 2.6 3 4.4 5.2 2.8" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/>`,
-    open: `<path d="M60 50.5c0 2.6-3 4.4-5.2 2.8M60 50.5c0 2.6 3 4.4 5.2 2.8" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/><path d="M56.5 54.2q3.5 4.6 7 0" fill="${N}" stroke="${L}" stroke-width="1.5" stroke-linejoin="round"/>`,
-    wavy: `<path d="M55 54.5q1.7-1.6 3.3 0t3.4 0 3.3 0" fill="none" stroke="${L}" stroke-width="1.8" stroke-linecap="round"/>`
-  };
-  // Голова з центром у (60, 40): вуха, смужки, мордочка, очі, ніс, вуса.
-  const head = (eyes, mouth) => `<g class="cat-head">
-    <path class="cat-ear-l" d="M32 34 29 10q0-4 4-2l20 13Z" fill="${F}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M34.5 27.5 33 14.5l11.5 7.5Z" fill="var(--cat-ear)"/>
-    <path class="cat-ear-r" d="M88 34 91 10q0-4-4-2L67 21Z" fill="${F}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M85.5 27.5 87 14.5l-11.5 7.5Z" fill="var(--cat-ear)"/>
-    <path d="M60 18c20 0 32 10 32 24S78 64 60 64 28 56 28 42s12-24 32-24Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
-    <path d="M54 22.5 55.6 29M60 21.5V29M66 22.5 64.4 29" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M29.5 38h6M29.8 44h5M90.5 38h-6M90.2 44h-5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>
-    <ellipse cx="60" cy="51" rx="12.5" ry="8.5" fill="${C}"/>
-    <ellipse cx="41.5" cy="51" rx="4.2" ry="2.5" fill="var(--cat-blush)"/><ellipse cx="78.5" cy="51" rx="4.2" ry="2.5" fill="var(--cat-blush)"/>
-    ${EYES[eyes]}
-    <path d="M57 47.2h6l-3 3.3Z" fill="${N}" stroke="${N}" stroke-width="1.6" stroke-linejoin="round"/>
-    ${MOUTH[mouth]}
-    <path d="M45 49.5 31 47.5M45 52.5 31.5 54.5M75 49.5l14-2M75 52.5l13.5 2" stroke="${L}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
-  </g>`;
-  // Тулуб сидячого котика (спершу хвіст, бо він позаду).
-  const tail = `<g class="cat-tail"><path d="M84 101c17 3 25-10 19-25-3-7-10-6-8 1" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M84 101c17 3 25-10 19-25-3-7-10-6-8 1" fill="none" stroke="${F}" stroke-width="6.5" stroke-linecap="round"/><path d="M101.5 88.5l5 1.5M103.5 80l4.5-1" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/></g>`;
-  const body = `<path d="M60 56c20 0 28 22 28 36 0 12-10 16-28 16s-28-4-28-16c0-14 8-36 28-36Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
-    <path d="M60 70c9 0 13 12 13 25 0 8-5 11-13 11s-13-3-13-11c0-13 4-25 13-25Z" fill="${C}"/>
-    <path d="M35.5 84.5l6 1.5M34.5 93l6.5.5M84.5 84.5l-6 1.5M85.5 93l-6.5.5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const paw = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="5.2" fill="${C}" stroke="${L}" stroke-width="2.5"/><path d="M${x - 2.5} ${y + 1.5}v3M${x + 2.5} ${y + 1.5}v3" stroke="${L}" stroke-width="1.4" stroke-linecap="round"/>`;
-  // Котушка філаменту, вигляд збоку.
-  const spool = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--cat-spool)" stroke="${L}" stroke-width="2.5"/>
-    <circle cx="${cx}" cy="${cy}" r="${r * .74}" fill="var(--cat-thread)"/>
-    <path d="M${cx - r * .55} ${cy - r * .2}a${r * .58} ${r * .58} 0 0 1 ${r * .5} -${r * .38}M${cx + r * .52} ${cy + r * .26}a${r * .58} ${r * .58} 0 0 1 -${r * .46} ${r * .36}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="${r * .3}" fill="var(--cat-spool)" stroke="${L}" stroke-width="2"/>
-    <circle cx="${cx}" cy="${cy}" r="${r * .1}" fill="${L}"/>`;
-  const POSES = {
-    play: () => `<svg viewBox="0 0 172 114">
-      <path class="cat-yarn" d="M150 109c-16 3-20-4-34-1s-20 3-30 1" fill="none" stroke="var(--cat-thread)" stroke-width="2.2" stroke-linecap="round"/>
-      ${tail}${body}${paw(49, 105)}
-      <g class="cat-paw"><path d="M80 80c8-3 14-9 18-15" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round"/><path d="M80 80c8-3 14-9 18-15" fill="none" stroke="${F}" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="99.5" cy="63.5" rx="6.4" ry="5.6" fill="${C}" stroke="${L}" stroke-width="2.5"/></g>
-      ${head('look', 'open')}
-      <g class="cat-spool">${spool(146, 92, 17)}</g>
-    </svg>`,
-    sleep: () => `<svg viewBox="0 0 156 104">
-      <g class="cat-z"><path d="M104 30h8l-8 9h8" fill="none" stroke="var(--cat-zz)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="cat-z cat-z2"><path d="M117 12h11l-11 12h11" fill="none" stroke="var(--cat-zz)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="cat-breath"><path d="M30 90c-5-24 16-42 52-42s52 15 52 32c0 12-12 16-52 16-36 0-50 0-52-6Z" fill="${F}" stroke="${L}" stroke-width="2.5"/>
-      <path d="M80 50q3 8-1 15M95 50q3 8-1 15M110 55q2 7-2 13" fill="none" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/></g>
-      <path d="M128 86c-3 14-58 16-78 8" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M128 86c-3 14-58 16-78 8" fill="none" stroke="${F}" stroke-width="6.5" stroke-linecap="round"/>
-      <path d="M92 99.5l1-5M104 98.5l1.5-5" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/>
-      <g transform="translate(46 64) rotate(-9) scale(.86) translate(-60 -40)">${head('sleep', 'smile')}</g>
-      ${paw(66, 95)}
-    </svg>`,
-    oops: () => `<svg viewBox="0 0 140 114">
-      ${tail}${body}${paw(49, 105)}${paw(71, 105)}
-      <path d="M33 79c16 9 40-6 56 5M32.5 92c18-8 38 8 56-1" fill="none" stroke="var(--cat-thread)" stroke-width="2.4" stroke-linecap="round"/>
-      <g class="cat-ears-down">${head('worry', 'wavy')}</g>
-      <path d="M38 27c-13-6-13-19-2-17 7 1 6 9 1 12M88 91c10 4 16 12 26 14" fill="none" stroke="var(--cat-thread)" stroke-width="2.4" stroke-linecap="round"/>
-      <g transform="rotate(-18 124 103)">${spool(124, 103, 9)}</g>
-    </svg>`,
-    done: () => `<svg viewBox="0 0 124 114">
-      ${tail}${body}
-      ${head('happy', 'open')}
-      <g class="cat-cube"><path d="M60 78l13 6.5-13 6.5-13-6.5Z" fill="var(--cat-cube-top)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M47 84.5 60 91v14l-13-6.5Z" fill="var(--cat-cube-l)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M60 91l13-6.5v14L60 105Z" fill="var(--cat-cube-r)" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M47.8 88.4 60 94.5m-12.2.4 12.2 6.1M72.2 88.4 60 94.5m12.2.4L60 101" stroke="#fff" stroke-opacity=".38" stroke-width="1.1"/></g>
-      ${paw(45, 102)}${paw(75, 102)}
-    </svg>`
-  };
-  return (pose, cls) => POSES[pose]().replace('<svg ', `<svg class="cat cat-${pose}${cls ? ' ' + cls : ''}" aria-hidden="true" focusable="false" `);
-})();
+// Котик-пожежник: ілюстрації Данила, вирізані з аркуша наліпок (cat-*.webp у корені, висота 240px для чітких 2x-екранів).
+// Пози: loading, oops, empty, vacation (прийом закрито), done (заявку надіслано), hello (перший візит).
+const CAT_W = { hello: 182, loading: 250, oops: 253, empty: 279, vacation: 291, done: 224 };
+const CAT = pose => `<img class="cat cat-${pose}" src="cat-${pose}.webp" width="${CAT_W[pose]}" height="240" alt="" decoding="async">`;
 
 // Блок стану з котиком: поза, заголовок, підпис і, за потреби, кнопка.
 const catState = (pose, title, sub, btn, cls) => `<div class="cs ${cls || ''}">${CAT(pose)}<p class="cs-t">${title}</p>${sub ? `<p class="cs-s">${sub}</p>` : ''}${btn || ''}</div>`;
@@ -512,6 +415,10 @@ function render(data) {
   // Мої заявки
   const own = (data.mine || []).filter(x => x.status !== 'Видано');
   $('#mineBox').hidden = !own.length;
+  // Привітання для того, хто ще не має заявок і може подати першу.
+  const hi = !own.length && data.open !== false && !$('#ok').innerHTML;
+  $('#hi').hidden = !hi;
+  if (hi && !$('#hi').innerHTML) $('#hi').innerHTML = `${CAT('hello')}<b>Привіт!</b><span>Опиши, що надрукувати, і заявка стане в чергу. Як вона просувається, буде видно на цій сторінці.</span>`;
   $('#mine').innerHTML = own.map(x => {
     const pos = waiting.findIndex(y => y.id === x.id);
     const where = x.status === 'Нова' ? 'чекає на перевірку' : x.status === 'В черзі' && pos >= 0 ? (pos === 0 ? 'наступна в друк' : `${pos + 1}-а в черзі, перед нею ${pos} ${pl(pos, 'заявка', 'заявки', 'заявок')}`) : x.status === 'Друкується' ? 'на принтері' : x.status === 'Готово' ? 'можна забирати' : '';
@@ -534,7 +441,7 @@ function render(data) {
   if (printing.length) h += '<h3 class="grp">Зараз на принтері</h3><ul class="q">' + printing.map(x => row(x, ic('layers'), 'printing')).join('') + '</ul>';
   // Порожня черга: котик спить, але коли прийом закрито, він уже спить у формі, тож тут лише текст.
   h += waiting.length ? '<h3 class="grp">Чекають у черзі</h3><ul class="q">' + waiting.map((x, i) => row(x, i + 1, '')).join('') + '</ul>'
-    : data.open === false ? '<p class="empty">У черзі нікого.</p>' : catState('sleep', 'У черзі нікого', 'Саме час щось замовити.');
+    : data.open === false ? '<p class="empty">У черзі нікого.</p>' : catState('empty', 'У черзі нікого', 'Саме час щось замовити.');
   if (ready.length) h += '<h3 class="grp">Готово, можна забирати</h3><ul class="q">' + ready.map(x => row(x, ic('check'), 'ready')).join('') + '</ul>';
   $('#q').innerHTML = h;
   $('#qcount').textContent = waiting.length ? waiting.length + ' ' + pl(waiting.length, 'заявка', 'заявки', 'заявок') + ' в черзі' : '';
@@ -545,7 +452,7 @@ function render(data) {
   $('#intake').classList.toggle('off', closed);
   const tf = $('.to-form'); tf.classList.toggle('pri', !closed); tf.classList.toggle('is-closed', closed);
   tf.innerHTML = closed ? 'Прийом закрито' : ic('plus') + 'Нова заявка';
-  $('#closed').innerHTML = closed ? CAT('sleep') + `<span>${esc(data.notice || 'Прийом заявок тимчасово закрито: принтер бере перерву. Черга при цьому працює.')}</span>` : '';
+  $('#closed').innerHTML = closed ? CAT('vacation') + `<span><b>Котик у відпустці</b>${esc(data.notice || 'Прийом заявок тимчасово закрито: принтер бере перерву. Черга при цьому працює.')}</span>` : '';
   $('#notice').textContent = !closed ? (data.notice || '') : '';
   $('#fs').disabled = closed;
   if (flash) { const el = document.getElementById('m' + flash); if (el) el.classList.add('fl'); flash = null; }
@@ -580,6 +487,7 @@ $('#f').addEventListener('submit', async e => {
     const res = await post(d);
     mine.push(res.id + ':' + res.key); mine = mine.slice(-30); store.set('pq-mine2', mine); store.set('pq-name', d.name); store.set('pq-phone', d.phone);
     flash = res.id;
+    $('#hi').hidden = true;
     $('#ok').innerHTML = `${CAT('done')}<b>Заявку №${res.id} надіслано</b><span>Вона стане в чергу після перевірки, а стан видно в блоці <a href="#mineBox">«Мої заявки»</a>.</span>`;
     for (const k of ['what', 'link', 'color', 'note', 'due']) $('#' + k).value = '';
     $('#qty').value = 1;
@@ -600,7 +508,7 @@ document.addEventListener('click', e => {
 });
 // Поки черга вантажиться, котик грається котушкою.
 $('#prPanel').classList.add('wait');
-$('#printer').innerHTML = catState('play', 'Завантажую чергу…');
+$('#printer').innerHTML = catState('loading', 'Завантажую чергу…');
 $('#name').value = store.get('pq-name', '');
 $('#phone').value = store.get('pq-phone', '');
 load();
