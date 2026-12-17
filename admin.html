@@ -1,26 +1,33 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Адмінка · Черга 3D-друку</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1c2532">
 <style>
+@font-face{font-family:"Unbounded";src:url(fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";src:url(fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+/* та сама «пожежна частина», що й на сторінці черги, але спокійніша: це робочий інструмент */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#111214);
-  --bg-2:light-dark(#f6f7f9,#17181b);
-  --bg-3:light-dark(#eef0f3,#1f2024);
-  --ink:light-dark(#16181d,#ececef);
-  --ink-2:light-dark(#454b56,#b9bdc5);
-  --ink-3:light-dark(#646b77,#9097a2);
-  --line:light-dark(#e3e5e9,#2a2c31);
-  --line-2:light-dark(#cfd3d9,#3a3d44);
-  --accent:light-dark(#2f4fd8,#8fa3ff);
-  --accent-ink:light-dark(#ffffff,#0f1530);
-  --accent-soft:light-dark(#edf0fd,#1c2240);
-  --amber:light-dark(#8f5400,#f2b65a);--amber-soft:light-dark(#fff4dc,#2b2210);
-  --green:light-dark(#11704a,#5fd39a);--green-soft:light-dark(#e5f5ec,#12261c);
-  --red:light-dark(#b42318,#ff8a80);--red-soft:light-dark(#fdecea,#2d1615);
+  --bg:light-dark(#fffcf6,#18202c);
+  --bg-2:light-dark(#f5eee2,#10161f);
+  --bg-3:light-dark(#efe5d3,#222c3a);
+  --ink:light-dark(#221811,#f4ecdd);
+  --ink-2:light-dark(#5a4a3d,#c9bda9);
+  --ink-3:light-dark(#7c6c5e,#9a907f);
+  --line:light-dark(#e6dac6,#2a3546);
+  --line-2:light-dark(#cdbda4,#3a475a);
+  --edge:light-dark(#2b1f16,#44516a);
+  --navy:#1c2532;--cream:#f6eddc;--tape:#d6e34c;--silver:#c9ced6;--brass:#f0b12d;
+  --fire:light-dark(#d32f26,#ef4b3f);
+  --accent:light-dark(#1c2532,#d6e34c);
+  --accent-ink:light-dark(#f6eddc,#10161f);
+  --accent-soft:light-dark(#ebe6db,#252f24);
+  --amber:light-dark(#8a5300,#f3c560);--amber-soft:light-dark(#fdf0cf,#33290f);
+  --green:light-dark(#18744a,#6fd69f);--green-soft:light-dark(#e1f3e7,#13281d);
+  --red:light-dark(#b8261e,#ff8b80);--red-soft:light-dark(#fde5df,#3a1a18);
   --wa:light-dark(#0b7a3a,#5fe08f);
-  --shadow:0 1px 2px light-dark(rgb(16 24 40/.05),rgb(0 0 0/.4)),0 8px 24px light-dark(rgb(16 24 40/.10),rgb(0 0 0/.45));
-  --r:8px;
+  --shadow:0 3px 0 light-dark(#2b1f16,#05080c);
+  --r:10px;
+  --display:"Unbounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;min-width:0}
@@ -40,8 +47,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font-weight:550;font-size:13.5px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
 .btn:hover{background:var(--bg-3)}
 .btn:disabled{opacity:.4;cursor:default;background:var(--bg)}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.pri:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.btn.pri{background:var(--fire);border-color:var(--edge);color:#fff8f0;box-shadow:0 2px 0 light-dark(#2b1f16,#05080c)}
+.btn.pri:hover{background:color-mix(in srgb,var(--fire) 90%,#000)}
 .btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
 .btn.ghost:hover{background:var(--bg-3);color:var(--ink)}
 .btn.danger{color:var(--red);border-color:transparent;background:none}
@@ -60,23 +67,23 @@ label{display:grid;gap:5px;font-size:12.5px;font-weight:550;color:var(--ink-2)}
 
 /* вхід */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
-.auth form{width:min(380px,100%);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:28px;display:grid;gap:16px}
-.auth h1{margin:4px 0 0;font-size:20px;font-weight:650;letter-spacing:-.015em}
+.auth form{width:min(380px,100%);background:var(--bg);border:2px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:28px;display:grid;gap:16px}
+.auth h1{margin:4px 0 0;font:650 20px/1.25 var(--display);letter-spacing:-.02em}
 .auth p{margin:-8px 0 0;color:var(--ink-3);font-size:14px}
 .auth input{min-height:40px;font-size:15px}
 .auth .btn{min-height:42px;font-size:15px}
-.mark{width:32px;height:32px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
-.mark svg{width:18px;height:18px;stroke-width:2}
+.mark{position:relative;width:52px;height:52px;border-radius:50%;background:var(--brass);border:2px solid var(--edge);overflow:hidden;flex:none}
+.mark img{position:absolute;width:145%;height:auto;max-width:none;left:-26%;top:0}
 .err{color:var(--red);font-size:13.5px;margin:0}
 .err:empty{display:none}
 
 /* шапка */
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--cream);--ink:#f6eddc;--ink-2:#d8cfbe;--ink-3:#a9b1be;--bg-3:rgb(255 255 255/.1);--line-2:#56637a}
+.bar::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:linear-gradient(to bottom,var(--tape) 0 34%,var(--silver) 34% 66%,var(--tape) 66%)}
 .bar-in{max-width:1040px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;gap:14px}
-.brand{margin:0;display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;white-space:nowrap}
-.brand .mark{width:28px;height:28px;border-radius:7px}
-.brand .mark svg{width:16px;height:16px}
-.brand small{font-weight:500;color:var(--ink-3);font-size:13px}
+.brand{margin:0;display:flex;align-items:center;gap:10px;font:650 15px/1.2 var(--display);letter-spacing:-.015em;white-space:nowrap}
+.brand .mark{width:34px;height:34px}
+.brand small{font:500 13px var(--font);color:var(--ink-3);letter-spacing:0}
 .bar .sp{flex:1}
 .switch{white-space:nowrap;display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:0 4px;border:0;background:none;font-size:13.5px;font-weight:550;color:var(--ink-2);cursor:pointer}
 .switch .tr{position:relative;width:34px;height:20px;border-radius:999px;background:var(--line-2);transition:background-color .2s}
@@ -85,7 +92,7 @@ label{display:grid;gap:5px;font-size:12.5px;font-weight:550;color:var(--ink-2)}
 .switch[aria-checked=true] .tr::after{transform:translateX(14px)}
 
 /* панель інструментів */
-main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}
 .tabs{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--bg-3);overflow-x:auto;scrollbar-width:none}
 .tabs button{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:550;cursor:pointer;white-space:nowrap}
@@ -96,13 +103,13 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .search{position:relative;flex:1 1 220px;max-width:300px;margin-left:auto}
 .search svg{position:absolute;left:10px;top:50%;translate:0 -50%;color:var(--ink-3)}
 .search input{padding-left:32px}
-.camp{margin:0 0 14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;max-width:560px}
-.camp img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
+.camp{--ink:#f6eddc;--ink-2:#d8cfbe;--ink-3:#a9b1be;--amber:#f3c560;--bg-3:rgb(255 255 255/.1);margin:0 0 14px;padding:12px;background:var(--navy);color:var(--cream);border:2px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);max-width:560px}
+.camp img{color:transparent;display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:10px;background:#16181d;transition:opacity .2s}
 .camp.off img{opacity:.35}
 .cam-bar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .cam-bar .meta{flex:1}
 .camp.off .cam-st{color:var(--amber)}
-.clog{margin:0 0 14px;max-width:560px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.clog{margin:0 0 14px;max-width:560px;background:var(--bg);border:2px solid var(--edge);border-radius:16px;box-shadow:var(--shadow)}
 .clog summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;font-size:14px}
 .clog summary::-webkit-details-marker{display:none}
 .clog summary .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ink-3)}
@@ -123,7 +130,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .closed-note{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px}
 
 /* заявки */
-.list{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list{background:var(--bg);border:2px solid var(--edge);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
 .tk{padding:16px 18px;border-top:1px solid var(--line);display:grid;gap:12px}
 .tk:first-child{border-top:0}
 .tk-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start}
@@ -156,7 +163,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 .empty b{display:block;color:var(--ink);font-size:15px;font-weight:600;margin-bottom:4px}
 
 /* налаштування */
-.setx{margin-top:28px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.setx{margin-top:28px;background:var(--bg);border:2px solid var(--edge);border-radius:18px;box-shadow:var(--shadow)}
 .setx summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;font-weight:600;font-size:15px}
 .setx summary::-webkit-details-marker{display:none}
 .setx summary svg.chev{margin-left:auto;color:var(--ink-3);transition:rotate .2s}
@@ -204,7 +211,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 
 <section class="auth" id="login" hidden>
 <form id="lf" novalidate>
-  <span class="mark"><svg class="i"><use href="#i-cube"/></svg></span>
+  <span class="mark"><img src="cat-hello.webp" alt="" width="182" height="240"></span>
   <h1 id="lt">Вхід в адмінку</h1>
   <p id="lp">Черга 3D-друку. Пароль знаєш лише ти.</p>
   <label id="kl" hidden>Ключ налаштування<input id="key" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></label>
@@ -217,7 +224,7 @@ main{max-width:1040px;margin:0 auto;padding:20px 20px 64px}
 
 <div id="app" hidden>
 <header class="bar"><div class="bar-in">
-  <h1 class="brand"><span class="mark"><svg class="i"><use href="#i-cube"/></svg></span><span class="bt">Черга 3D-друку</span> <small>адмінка</small></h1>
+  <h1 class="brand"><span class="mark"><img src="cat-hello.webp" alt="" width="182" height="240"></span><span class="bt">Черга 3D-друку</span> <small>адмінка</small></h1>
   <span class="sp"></span>
   <span class="meta upd" id="upd"></span>
   <span id="intake"></span>
